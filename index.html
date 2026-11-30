@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E&I Helpline - Enterprise AI Assistant</title>
+  <!-- Google Fonts: Inter & Segoe UI style typography + Gujarati & Devanagari -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Microsoft / Enterprise Fluent Design Palette */
+      --bg-canvas: #090d16;
+      --bg-surface: #111827;
+      --bg-card: #162032;
+      --bg-card-hover: #1e2c42;
+      --border-subtle: #233348;
+      --border-focus: #3b82f6;
+
+      --primary-gradient: linear-gradient(135deg, #0078d4 0%, #6366f1 50%, #8b5cf6 100%);
+      --copilot-glow: 0 0 25px rgba(99, 102, 241, 0.35);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Segment Colorful Enterprise Accents */
+      --c-spm: #0ea5e9;
+      --c-spm-bg: rgba(14, 165, 233, 0.12);
+      --c-spm-border: rgba(14, 165, 233, 0.4);
+
+      --c-kw: #10b981;
+      --c-kw-bg: rgba(16, 185, 129, 0.12);
+      --c-kw-border: rgba(16, 185, 129, 0.4);
+
+      --c-rpm: #ec4899;
+      --c-rpm-bg: rgba(236, 72, 153, 0.12);
+      --c-rpm-border: rgba(236, 72, 153, 0.4);
+
+      --c-fr: #f97316;
+      --c-fr-bg: rgba(249, 115, 22, 0.12);
+      --c-fr-border: rgba(249, 115, 22, 0.4);
+
+      --c-mt: #8b5cf6;
+      --c-mt-bg: rgba(139, 92, 246, 0.12);
+      --c-mt-border: rgba(139, 92, 246, 0.4);
+
+      --c-make: #eab308;
+      --c-make-bg: rgba(234, 179, 8, 0.12);
+      --c-make-border: rgba(234, 179, 8, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 65%);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 980px;
+      height: 94vh;
+      background: rgba(17, 24, 39, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 1px 1px rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Enterprise Header */
+    .chat-header {
+      background: linear-gradient(180deg, rgba(26, 38, 56, 0.85) 0%, rgba(19, 27, 40, 0.95) 100%);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .bot-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .bot-avatar-orb {
+      width: 46px;
+      height: 46px;
+      background: var(--primary-gradient);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.45);
+      position: relative;
+    }
+    .bot-avatar-orb::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 13px;
+      height: 13px;
+      background: #10b981;
+      border: 2px solid var(--bg-surface);
+      border-radius: 50%;
+    }
+    .bot-details h3 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .bot-details p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .corp-tag {
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .meta-pill {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .meta-pill strong { color: #38bdf8; }
+    .badge-files {
+      background: rgba(14, 165, 233, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(14, 165, 233, 0.4);
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .refresh-btn {
+      background: linear-gradient(135deg, #1e293b, #334155);
+      color: #f1f5f9;
+      border: 1px solid #475569;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .refresh-btn:hover {
+      background: #475569;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* Chat Messages Stream */
+    .chat-area {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: radial-gradient(circle at 50% 100%, rgba(30, 27, 75, 0.2) 0%, rgba(9, 13, 22, 0.95) 100%);
+    }
+    .message {
+      max-width: 86%;
+      padding: 16px 20px;
+      border-radius: 16px;
+      line-height: 1.6;
+      font-size: 15px;
+      position: relative;
+      animation: msgPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes msgPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .message.in {
+      align-self: flex-start;
+      background: rgba(22, 32, 50, 0.95);
+      border: 1px solid var(--border-subtle);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .message.out {
+      align-self: flex-end;
+      background: var(--primary-gradient);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 6px 24px rgba(99, 102, 241, 0.35);
+      font-weight: 500;
+    }
+    .msg-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: right;
+    }
+
+    /* Modern Language Cards */
+    .lang-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .lang-btn-card {
+      flex: 1;
+      padding: 14px 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1.5px solid var(--border-subtle);
+      background: #152033;
+      color: #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .lang-btn-card:hover {
+      background: #1f304d;
+      border-color: #38bdf8;
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.3);
+    }
+    .lang-btn-card.lang-selected {
+      background: var(--primary-gradient) !important;
+      border-color: #93c5fd !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.6) !important;
+      transform: scale(1.03);
+    }
+
+    /* 6 Colorful Enterprise Search Option Cards */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .search-card {
+      padding: 16px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1.5px solid transparent;
+      background: #162032;
+      position: relative;
+      overflow: hidden;
+    }
+    .search-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 4px;
+      height: 100%;
+      background: currentColor;
+      opacity: 0.8;
+    }
+    .card-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .card-icon {
+      font-size: 26px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+    }
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      display: block;
+      color: #f8fafc;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      display: block;
+      margin-top: 3px;
+    }
+
+    /* Professional Colors Per Option */
+    .opt-spm { background: #0c1e2e; border-color: var(--c-spm-border); color: var(--c-spm); }
+    .opt-spm:hover { background: #112d45; border-color: var(--c-spm); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(14, 165, 233, 0.25); }
+
+    .opt-kw { background: #0c261c; border-color: var(--c-kw-border); color: var(--c-kw); }
+    .opt-kw:hover { background: #13392a; border-color: var(--c-kw); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25); }
+
+    .opt-rpm { background: #290e1f; border-color: var(--c-rpm-border); color: var(--c-rpm); }
+    .opt-rpm:hover { background: #3d142e; border-color: var(--c-rpm); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(236, 72, 153, 0.25); }
+
+    .opt-fr { background: #291508; border-color: var(--c-fr-border); color: var(--c-fr); }
+    .opt-fr:hover { background: #3d1f0c; border-color: var(--c-fr); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(249, 115, 22, 0.25); }
+
+    .opt-mt { background: #1f1035; border-color: var(--c-mt-border); color: var(--c-mt); }
+    .opt-mt:hover { background: #2f1952; border-color: var(--c-mt); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.25); }
+
+    .opt-make { background: #261f07; border-color: var(--c-make-border); color: var(--c-make); }
+    .opt-make:hover { background: #3d310b; border-color: var(--c-make); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(234, 179, 8, 0.25); }
+
+    /* Active Highlight (Color Change on Selection) */
+    .search-card.card-active {
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+      border: 2px solid #93c5fd !important;
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.7) !important;
+      transform: scale(1.025);
+    }
+    .search-card.card-active .card-title {
+      color: #ffffff !important;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    }
+    .search-card.card-active .card-sub {
+      color: #dbeafe !important;
+      font-weight: 600;
+    }
+    .active-badge {
+      display: none;
+      background: #10b981;
+      color: white;
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      margin-left: 8px;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.5);
+    }
+    .search-card.card-active .active-badge {
+      display: inline-block;
+    }
+
+    /* Enterprise File Result Cards (Direct Click to Open!) */
+    .files-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .file-card-btn {
+      padding: 14px 18px;
+      background: linear-gradient(90deg, #132235 0%, #172a42 100%);
+      border: 1.5px solid #0284c7;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      color: inherit;
+    }
+    .file-card-btn:hover {
+      background: linear-gradient(90deg, #172d47 0%, #1e3b5c 100%);
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35);
+    }
+    .file-info-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .pdf-badge {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+    }
+    .file-name-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #38bdf8;
+      display: block;
+    }
+    .file-segments-pill {
+      font-size: 12px;
+      color: #94a3b8;
+      display: block;
+      margin-top: 3px;
+    }
+    .open-action-tag {
+      background: rgba(14, 165, 233, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(14, 165, 233, 0.4);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .file-card-btn:hover .open-action-tag {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    /* Enterprise Navigation Controls */
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid var(--border-subtle);
+      background: #172437;
+      color: #cbd5e1;
+      text-align: center;
+    }
+    .nav-btn:hover {
+      background: #233754;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+    .nav-btn.primary {
+      background: var(--primary-gradient);
+      border: none;
+      color: white;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+    }
+    .nav-btn.primary:hover {
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* Modern Pill Input Bar */
+    .input-bar {
+      background: rgba(17, 24, 39, 0.95);
+      padding: 16px 24px;
+      display: flex;
+      gap: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .input-wrapper {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon {
+      position: absolute;
+      left: 16px;
+      font-size: 18px;
+      color: var(--text-muted);
+    }
+    .input-bar input {
+      width: 100%;
+      background: #0d1522;
+      border: 1.5px solid #233348;
+      border-radius: 30px;
+      padding: 14px 20px 14px 48px;
+      color: #f8fafc;
+      font-size: 15px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .input-bar input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.35);
+      background: #101a2b;
+    }
+    .send-btn {
+      background: var(--primary-gradient);
+      color: white;
+      border: none;
+      padding: 0 28px;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .send-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(99, 102, 241, 0.55);
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Enterprise Header -->
+  <div class="chat-header">
+    <div class="bot-info">
+      <div class="bot-avatar-orb">✨</div>
+      <div class="bot-details">
+        <h3>E&I Helpline <span class="corp-tag">Enterprise AI</span></h3>
+        <p><span style="color:#10b981;">● Active</span> &bull; Google Drive Smart Assistant</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="meta-pill">🌐 <strong id="lblProfileLang">English</strong></div>
+      <div class="badge-files" id="headerFilesLabel">📁 Available Files: <strong id="totalFileCount">0</strong></div>
+      <button class="refresh-btn" id="refreshBtnEl" onclick="reloadLocalFiles()" title="Re-scan storage_files">🔄 Refresh</button>
+      <button class="refresh-btn" id="clearBtnEl" onclick="resetChat()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;" title="Clear Chat / Reset">🗑️ Clear</button>
+    </div>
+  </div>
+
+  <!-- Messages Stream -->
+  <div class="chat-area" id="chatArea"></div>
+
+  <!-- Modern Input Bar -->
+  <div class="input-bar">
+    <div class="input-wrapper">
+      <span class="input-icon">🔍</span>
+      <input type="text" id="userInput" placeholder="Type search query or send Hi..." onkeydown="handleKey(event)" />
+    </div>
+    <button class="send-btn" id="btnSend" onclick="sendUserMsg()">
+      <span>Send</span> ➔
+    </button>
+  </div>
+</div>
+
+<script>
+// 6 Colorful Enterprise Search Options (SPM, KW, RPM, FR, MT, MAKE)
+const searchOptions = [
+  { idx: 0, key: "SPM",  cardClass: "opt-spm",  icon: "🏷️", name_gu: "1. SPM (મશીન નંબર)",   name_hi: "1. SPM (मशीन नंबर)",   name_en: "1. SPM (Machine No)" },
+  { idx: 1, key: "KW",   cardClass: "opt-kw",   icon: "⚡", name_gu: "2. KW (કિલોવોટ)",       name_hi: "2. KW (किलोवाट)",      name_en: "2. KW (Kilowatt)" },
+  { idx: 2, key: "RPM",  cardClass: "opt-rpm",  icon: "🔄", name_gu: "3. RPM (સ્પીડ)",         name_hi: "3. RPM (स्पीड)",        name_en: "3. RPM (Speed)" },
+  { idx: 3, key: "FR",   cardClass: "opt-fr",   icon: "📏", name_gu: "4. FR (ફ્રેમ સાઈઝ)",    name_hi: "4. FR (फ्रेમ साइज)",   name_en: "4. FR (Frame Size)" },
+  { idx: 4, key: "MT",   cardClass: "opt-mt",   icon: "🔩", name_gu: "5. MT (માઉન્ટિંગ)",     name_hi: "5. MT (माउंटिंग)",     name_en: "5. MT (Mounting)" },
+  { idx: 5, key: "MAKE", cardClass: "opt-make", icon: "🏭", name_gu: "6. MAKE (કંપની / મેક)", name_hi: "6. MAKE (कंपनी / मेक)", name_en: "6. MAKE (Manufacturer)" }
+];
+
+const i18n = {
+  gu: {
+    btnSend: "મોકલો",
+    defaultPlaceholder: "અહીં સર્ચ ટેક્સ્ટ લખો અથવા Hi મોકલો...",
+    mainMenuTitle: "✨ <strong>પ્રોફેશનલ સર્ચ કેન્દ્ર:</strong><br>જે વિગત મુજબ શોધવું હોય તે બોક્સ પર ક્લિક કરો:",
+    inputPlaceholder: (name) => `${name} માટે શોધવા અહીં લખો...`,
+    selectedBadge: "✓ પસંદ થયેલ",
+    filesFound: (total, from, to) => `📄 <strong>પરિણામો:</strong> <span style="color:#38bdf8; font-weight:700;">${total} માંથી ${from} થી ${to}</span> (મહત્તમ ૩ ફાઇલો):`,
+    clickDirectlyNotice: "ફાઇલ જોવા કે ડાઉનલોડ કરવા સીધું ક્લિક કરો:",
+    nextBtn: "Next ➡️ (વધુ ફાઇલો)",
+    prevBtn: "⬅️ Prev (પાછળ)",
+    backBtn: "🔄 અન્ય સર્ચ ઓપ્શન પસંદ કરો",
+    noMatch: (txt, optName) => `❌ <strong>${optName}</strong> માં <strong>'${txt}'</strong> માટે કોઈ ફાઇલ મળી નથી. (નોંધ: '00' ધરાવતી ફાઇલ ઉપલબ્ધ ગણાતી નથી).`,
+    headerFiles: "📁 ઉપલબ્ધ ફાઇલો:",
+    refreshBtn: "🔄 રીફ્રેશ",
+    refreshTitle: "storage_files ફરી સ્કેન કરો",
+    storageUpdate: (count) => `🔄 <strong>સ્ટોરેજ અપડેટ:</strong> કુલ ${count} ઉપલબ્ધ ફાઇલો સક્રિય છે.`,
+    cardSubText: "ક્લિક કરીને પસંદ કરો",
+    openFileTag: "ઓપન કરો",
+    clearBtn: "🗑️ સાફ કરો"
+  },
+  hi: {
+    btnSend: "भेजें",
+    defaultPlaceholder: "यहाँ सर्च टेक्स्ट लिखें या Hi भेजें...",
+    mainMenuTitle: "✨ <strong>प्रोफेशनल सर्च केंद्र:</strong><br>जिस विकल्प से खोजना चाहते हैं, उस बॉक्स पर क्लिक करें:",
+    inputPlaceholder: (name) => `${name} के लिए टेक्स्ट यहाँ लिखें...`,
+    selectedBadge: "✓ चयनित",
+    filesFound: (total, from, to) => `📄 <strong>परिणाम:</strong> <span style="color:#38bdf8; font-weight:700;">${total} में से ${from} से ${to}</span> (अधिकतम ३ फाइलें):`,
+    clickDirectlyNotice: "फाइल देखने या डाउनलोड करने के लिए सीधा क्लिक करें:",
+    nextBtn: "Next ➡️ (आगे)",
+    prevBtn: "⬅️ Prev (पीछे)",
+    backBtn: "🔄 अन्य सर्च विकल्प चुनें",
+    noMatch: (txt, optName) => `❌ <strong>${optName}</strong> में <strong>'${txt}'</strong> के लिए कोई फ़ाइल नहीं मिली। ('00' वाली फाइल उपलब्ध नहीं है).`,
+    headerFiles: "📁 उपलब्ध फाइलें:",
+    refreshBtn: "🔄 रीफ्रेश",
+    refreshTitle: "storage_files फिर से स्कैन करें",
+    storageUpdate: (count) => `🔄 <strong>स्टोरेज अपडेट:</strong> कुल ${count} उपलब्ध फाइलें सक्रिय हैं।`,
+    cardSubText: "क्लिक करके चुनें",
+    openFileTag: "ओपन करें",
+    clearBtn: "🗑️ रीसेट"
+  },
+  en: {
+    btnSend: "Send",
+    defaultPlaceholder: "Type search query or send Hi...",
+    mainMenuTitle: "✨ <strong>Enterprise Search Center:</strong><br>Select an option below to filter:",
+    inputPlaceholder: (name) => `Type query for ${name}...`,
+    selectedBadge: "✓ Selected",
+    filesFound: (total, from, to) => `📄 <strong>Matched Results:</strong> <span style="color:#38bdf8; font-weight:700;">${from} to ${to} of ${total}</span> (Max 3 files):`,
+    clickDirectlyNotice: "Click any file below to open directly:",
+    nextBtn: "Next ➡️",
+    prevBtn: "⬅️ Prev",
+    backBtn: "🔄 Select Another Option",
+    noMatch: (txt, optName) => `❌ No files matched <strong>'${txt}'</strong> in <strong>${optName}</strong>. ('00' files are excluded).`,
+    headerFiles: "📁 Available Files:",
+    refreshBtn: "🔄 Refresh",
+    refreshTitle: "Re-scan storage_files",
+    storageUpdate: (count) => `🔄 <strong>Storage Updated:</strong> ${count} available files active.`,
+    cardSubText: "Click to select",
+    openFileTag: "Open",
+    clearBtn: "🗑️ Clear"
+  }
+};
+
+let userProfile = {
+  lang: localStorage.getItem('ei_helpline_lang') || 'en'
+};
+
+// Fallback sample files list (Format: aa_bb_cc_dd_ee_ff.pdf)
+let rawFiles = [
+  "aa_bb_cc_dd_ee_ff.pdf",
+  "aa_bb_cc_dd_ee_01.pdf",
+  "aa_bb_cc_dd_ee_02.pdf",
+  "aa_bb_cc_dd_ee_03.pdf",
+  "aa_bb_cc_dd_ee_04.pdf",
+  "ab_cd_ef_gh_ij_kl.pdf",
+  "aa_bb_00_dd_ee_ff.pdf",      // Contains 00 -> Unavailable!
+  "ab_cd_00_gh_ij_kl.pdf"       // Contains 00 -> Unavailable!
+];
+
+// Active State
+let selectedFilter = null;
+let currentSearchResults = [];
+let currentPage = 0;
+const pageSize = 3;
+
+// Parse file: aa_bb_cc_dd_ee_ff.ext (Extension ignored!)
+function parseSegments(fn) {
+  const base = fn.replace(/\.[^/.]+$/, "");
+  const parts = base.split('_');
+  const segs = [
+    parts[0] || "",
+    parts[1] || "",
+    parts[2] || "",
+    parts[3] || "",
+    parts[4] || "",
+    parts[5] || ""
+  ];
+  // Rule: If ANY segment has '00' or '0', file is completely UNAVAILABLE!
+  const isUnavailable = segs.some(s => s === '00' || s === '0');
+  return { raw: fn, base: base, segments: segs, isUnavailable: isUnavailable };
+}
+
+function getAvailableFiles() {
+  return rawFiles.map(parseSegments).filter(f => !f.isUnavailable);
+}
+
+function updateHeader() {
+  const langNames = { gu: "ગુજરાતી", hi: "हिंदी", en: "English" };
+  document.getElementById('lblProfileLang').innerText = langNames[userProfile.lang];
+  const t = i18n[userProfile.lang];
+  document.getElementById('btnSend').querySelector('span').innerText = t.btnSend;
+  document.getElementById('userInput').placeholder = t.defaultPlaceholder;
+  document.getElementById('headerFilesLabel').innerHTML = `${t.headerFiles} <strong id="totalFileCount">${getAvailableFiles().length}</strong>`;
+  const refreshEl = document.getElementById('refreshBtnEl');
+  if (refreshEl) {
+    refreshEl.innerText = t.refreshBtn;
+    refreshEl.title = t.refreshTitle;
+  }
+  const clearEl = document.getElementById('clearBtnEl');
+  if (clearEl) {
+    clearEl.innerText = t.clearBtn;
+  }
+}
+
+async function reloadLocalFiles() {
+  try {
+    const res = await fetch('/api/files');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.files && data.files.length > 0) rawFiles = data.files;
+    }
+  } catch (e) {
+    console.log("Local fetch note:", e);
+  }
+  updateHeader();
+}
+
+function resetChat() {
+  selectedFilter = null;
+  currentSearchResults = [];
+  currentPage = 0;
+  document.getElementById('chatArea').innerHTML = '';
+  document.getElementById('userInput').value = '';
+  updateHeader();
+  reloadLocalFiles();
+}
+
+function addBotMessage(htmlContent, buttonsHtml = "") {
+  const chat = document.getElementById('chatArea');
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const div = document.createElement('div');
+  div.className = 'message in';
+  div.innerHTML = `<div>${htmlContent}</div>${buttonsHtml}<div class="msg-time">${now}</div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addUserMessage(text) {
+  const chat = document.getElementById('chatArea');
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const div = document.createElement('div');
+  div.className = 'message out';
+  div.innerHTML = `<div>${escapeHtml(text)}</div><div class="msg-time">${now}</div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function escapeHtml(text) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter') sendUserMsg();
+}
+
+function sendUserMsg() {
+  const inp = document.getElementById('userInput');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  addUserMessage(txt);
+  processUserMsg(txt);
+}
+
+
+// 2. Show the 6 Colorful Enterprise Search Option Cards
+function showSixSearchOptions() {
+  selectedFilter = null;
+  const t = i18n[userProfile.lang];
+  document.getElementById('userInput').placeholder = t.defaultPlaceholder;
+
+  let html = `${t.mainMenuTitle}`;
+  let btns = '<div class="btn-grid" id="searchOptionsGrid">';
+
+  searchOptions.forEach(opt => {
+    const optName = opt[`name_${userProfile.lang}`] || opt.name_gu;
+    btns += `
+    <button class="search-card ${opt.cardClass}" id="btn-opt-${opt.idx}" onclick="selectSearchFilter(${opt.idx}, this)">
+      <div class="card-left">
+        <span class="card-icon">${opt.icon}</span>
+        <div>
+          <span class="card-title">${optName} <span class="active-badge">${t.selectedBadge}</span></span>
+          <span class="card-sub">${t.cardSubText}</span>
+        </div>
+      </div>
+      <span style="font-size:18px; opacity:0.8;">➔</span>
+    </button>`;
+  });
+
+  btns += '</div>';
+  addBotMessage(html, btns);
+}
+
+// 3. When User clicks a search option: Box COLOR CHANGES, and user directly types query!
+function selectSearchFilter(idx, btnEl) {
+  selectedFilter = searchOptions[idx];
+  const t = i18n[userProfile.lang];
+  const filterName = selectedFilter[`name_${userProfile.lang}`] || selectedFilter.name_gu;
+
+  // VISUAL COLOR CHANGE: Highlight clicked box distinctly!
+  const allBtns = document.querySelectorAll('#searchOptionsGrid .search-card');
+  allBtns.forEach(b => {
+    b.classList.remove('card-active');
+    b.style.opacity = '0.65';
+  });
+
+  if (btnEl) {
+    btnEl.classList.add('card-active');
+    btnEl.style.opacity = '1';
+  } else {
+    const el = document.getElementById(`btn-opt-${idx}`);
+    if (el) {
+      el.classList.add('card-active');
+      el.style.opacity = '1';
+    }
+  }
+
+  // Set focused placeholder in input bar
+  const inp = document.getElementById('userInput');
+  inp.placeholder = t.inputPlaceholder(filterName);
+  inp.focus();
+
+  // NO BOT REPLY MESSAGE! User simply types and sends!
+}
+
+// 4. Process User Text Search Query
+function processUserMsg(txt) {
+  const clean = txt.trim().toUpperCase();
+  const lower = txt.toLowerCase();
+
+  // If user requests reset/clear -> Reset chat and show language selection
+  if (lower === '/reset' || lower === 'reset' || lower === '/clear' || lower === 'clear') {
+    resetChat();
+    return;
+  }
+
+  // If user says Hi or start -> Directly show the 6 search options in the selected language!
+  if (lower === 'hi' || lower === 'hello' || lower === '/start' || lower === 'start') {
+    showSixSearchOptions();
+    return;
+  }
+
+  const t = i18n[userProfile.lang];
+  const avail = getAvailableFiles();
+
+  // If a specific filter is selected, check that specific segment!
+  if (selectedFilter) {
+    const idx = selectedFilter.idx;
+    const filterName = selectedFilter[`name_${userProfile.lang}`] || selectedFilter.name_gu;
+    
+    currentSearchResults = avail.filter(f => {
+      const segVal = (f.segments[idx] || "").toUpperCase();
+      return segVal === clean || segVal.includes(clean);
+    });
+
+    if (currentSearchResults.length === 0) {
+      let btns = `<div class="nav-actions"><button class="nav-btn" onclick="showSixSearchOptions()">${t.backBtn}</button></div>`;
+      addBotMessage(t.noMatch(txt, filterName), btns);
+      return;
+    }
+  } else {
+    // If no filter selected yet, search across all segments
+    currentSearchResults = avail.filter(f => {
+      return f.segments.some(s => s.toUpperCase() === clean || s.toUpperCase().includes(clean));
+    });
+
+    if (currentSearchResults.length === 0) {
+      let btns = `<div class="nav-actions"><button class="nav-btn" onclick="showSixSearchOptions()">${t.backBtn}</button></div>`;
+      addBotMessage(t.noMatch(txt, "All Segments"), btns);
+      return;
+    }
+  }
+
+  currentPage = 0;
+  renderPaginatedResults();
+}
+
+// 5. Render Paginated Results (Max 3 files per page with DIRECT CLICK TO OPEN!)
+function renderPaginatedResults() {
+  const t = i18n[userProfile.lang];
+  const total = currentSearchResults.length;
+  const startIdx = currentPage * pageSize;
+  const batch = currentSearchResults.slice(startIdx, startIdx + pageSize);
+
+  let html = `${t.filesFound(total, startIdx + 1, Math.min(startIdx + pageSize, total))}<br><span style="font-size:12.5px; color:#94a3b8;">${t.clickDirectlyNotice}</span>`;
+
+  let btns = '<div class="files-list">';
+  batch.forEach(f => {
+    btns += `
+    <div class="file-card-btn" onclick="openFileDirectly('${f.raw}')" role="button" tabindex="0">
+      <div class="file-info-group">
+        <div class="pdf-badge">PDF</div>
+        <div>
+          <span class="file-name-title">${f.base}.pdf</span>
+          <span class="file-segments-pill">${f.segments[0]} | ${f.segments[1]} | ${f.segments[2]} | ${f.segments[3]} | ${f.segments[4]} | ${f.segments[5]}</span>
+        </div>
+      </div>
+      <div class="open-action-tag">
+        <span>${t.openFileTag}</span> ↗
+      </div>
+    </div>`;
+  });
+  btns += '</div>';
+
+  // Pagination Controls
+  btns += '<div class="nav-actions" style="margin-top:12px;">';
+  if (currentPage > 0) {
+    btns += `<button class="nav-btn" onclick="changePage(-1)">${t.prevBtn}</button>`;
+  }
+  if (startIdx + pageSize < total) {
+    btns += `<button class="nav-btn primary" onclick="changePage(1)">${t.nextBtn}</button>`;
+  }
+  btns += '</div>';
+
+  btns += `<div style="margin-top:8px;"><button class="nav-btn" style="width:100%;" onclick="showSixSearchOptions()">${t.backBtn}</button></div>`;
+
+  addBotMessage(html, btns);
+}
+
+function changePage(delta) {
+  currentPage += delta;
+  renderPaginatedResults();
+}
+
+// DIRECT OPEN: Opens file in new tab immediately without intermediate prompt/message!
+function openFileDirectly(filename) {
+  const url = (window.location.protocol === 'file:')
+    ? ('storage_files/' + encodeURIComponent(filename))
+    : ('/storage_files/' + encodeURIComponent(filename));
+  window.open(url, '_blank');
+}
+
+window.onload = async function() {
+  updateHeader();
+  await reloadLocalFiles();
+};
+</script>
+</body>
+</html>
