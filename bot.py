@@ -12,11 +12,16 @@ Features:
 """
 
 import os
+import io
 import json
 import logging
 import asyncio
 from typing import Dict, List, Any
 from aiohttp import web
+
+from googleapiclient.discovery import build
+from googleapiclient.http import MediaIoBaseDownload
+from google.oauth2 import service_account
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -117,8 +122,91 @@ def parse_filename(fn: str) -> Dict[str, Any]:
     is_unavailable = any(s == "00" or s == "0" for s in segs)
     return {"raw": fn, "base": base, "segments": segs, "is_unavailable": is_unavailable}
 
+def get_drive_service():
+    api_key = os.environ.get("GOOGLE_DRIVE_API_KEY")
+    if not api_key and os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            api_key = cfg.get("google_drive_api_key")
+        except Exception:
+            pass
+    if api_key:
+        try:
+            return build("drive", "v3", developerKey=api_key)
+        except Exception as e:
+            logger.error(f"Error building Drive service with API key: {e}")
+
+    # Check for service account file if present
+    sa_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", os.path.join(BASE_DIR, "credentials.json"))
+    if os.path.exists(sa_path):
+        try:
+            creds = service_account.Credentials.from_service_account_file(
+                sa_path, scopes=["https://www.googleapis.com/auth/drive.readonly"]
+            )
+            return build("drive", "v3", credentials=creds)
+        except Exception as e:
+            logger.error(f"Error building Drive service with SA: {e}")
+    return None
+
+def get_drive_folder_id() -> str:
+    folder_id = os.environ.get("GOOGLE_DRIVE_FOLDER_ID")
+    if not folder_id and os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+            folder_id = cfg.get("google_drive_folder_id")
+        except Exception:
+            pass
+    return folder_id or ""
+
+DRIVE_CACHE = {"files": [], "last_fetched": 0}
+
+def fetch_drive_files() -> List[Dict[str, Any]]:
+    import time
+    now = time.time()
+    # Cache for 60 seconds to prevent unnecessary API hits
+    if DRIVE_CACHE["files"] and (now - DRIVE_CACHE["last_fetched"] < 60):
+        return DRIVE_CACHE["files"]
+
+    folder_id = get_drive_folder_id()
+    if not folder_id:
+        return []
+
+    service = get_drive_service()
+    if not service:
+        return []
+
+    try:
+        q = f"'{folder_id}' in parents and trashed = false"
+        res = service.files().list(q=q, fields="files(id, name, webViewLink, size)").execute()
+        drive_items = res.get("files", [])
+        parsed_files = []
+        for item in drive_items:
+            fn = item["name"]
+            if not fn.lower().endswith(".pdf"):
+                continue
+            p = parse_filename(fn)
+            p["drive_id"] = item["id"]
+            p["web_link"] = item.get("webViewLink", "")
+            p["is_drive"] = True
+            parsed_files.append(p)
+        DRIVE_CACHE["files"] = parsed_files
+        DRIVE_CACHE["last_fetched"] = now
+        logger.info(f"Successfully fetched {len(parsed_files)} files from Google Drive.")
+        return parsed_files
+    except Exception as e:
+        logger.error(f"Error fetching Google Drive files: {e}")
+        return DRIVE_CACHE["files"]
+
 def get_all_available_files() -> List[Dict[str, Any]]:
-    # Local files list
+    # 1. Google Drive files (if available)
+    drive_files = fetch_drive_files()
+    avail = [f for f in drive_files if not f["is_unavailable"]]
+    if avail:
+        return avail
+
+    # 2. Local files list
     if not os.path.exists(STORAGE_DIR):
         os.makedirs(STORAGE_DIR, exist_ok=True)
     all_files = [f for f in os.listdir(STORAGE_DIR) if f.lower().endswith(".pdf")]
@@ -352,8 +440,37 @@ async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if os.path.exists(filepath):
         with open(filepath, "rb") as doc:
             await query.message.reply_document(document=doc, filename=filename, caption=f"📥 {filename}")
-    else:
-        await query.message.reply_text(f"📄 ફાઇલ: {filename}\n(Google Drive ડાઉનલોડ લિંક ટૂંક સમયમાં ઉપલબ્ધ થશે)")
+        return
+
+    # Check if file exists in Google Drive
+    all_files = get_all_available_files()
+    matched = next((f for f in all_files if f["raw"] == filename), None)
+    if matched and matched.get("is_drive") and matched.get("drive_id"):
+        service = get_drive_service()
+        if service:
+            try:
+                progress_msg = await query.message.reply_text(f"⏳ Google Drive માંથી '{filename}' ડાઉનલોડ થઈ રહી છે...")
+                request = service.files().get_media(fileId=matched["drive_id"])
+                fh = io.BytesIO()
+                downloader = MediaIoBaseDownload(fh, request)
+                done = False
+                while not done:
+                    status, done = downloader.next_chunk()
+                fh.seek(0)
+                await query.message.reply_document(
+                    document=fh,
+                    filename=filename,
+                    caption=f"📥 {filename}\n(Google Drive માંથી)"
+                )
+                await progress_msg.delete()
+                return
+            except Exception as e:
+                logger.error(f"Google Drive download failed: {e}")
+                if matched.get("web_link"):
+                    await query.message.reply_text(f"📄 *{filename}*\n\n🔗 [અહીં ક્લિક કરીને ડાઉનલોડ કરો]({matched['web_link']})", parse_mode="Markdown")
+                    return
+
+    await query.message.reply_text(f"📄 ફાઇલ: {filename}\n(ફાઇલ હાલ ઉપલબ્ધ નથી)")
 
 # Built-in Lightweight Healthcheck Web Server (Keeps Cloud Hosting Alive 24/7)
 async def health_check(request):
