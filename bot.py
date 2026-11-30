@@ -118,9 +118,8 @@ def parse_filename(fn: str) -> Dict[str, Any]:
     base = os.path.splitext(fn)[0]
     parts = base.split("_")
     segs = [parts[i] if i < len(parts) else "" for i in range(6)]
-    # Rule: If ANY segment has '00' or '0', file is completely UNAVAILABLE!
-    is_unavailable = any(s == "00" or s == "0" for s in segs)
-    return {"raw": fn, "base": base, "segments": segs, "is_unavailable": is_unavailable}
+    # All files with valid names are searchable by their respective segments
+    return {"raw": fn, "base": base, "segments": segs, "is_unavailable": False}
 
 def get_drive_service():
     api_key = os.environ.get("GOOGLE_DRIVE_API_KEY")
@@ -309,15 +308,9 @@ async def option_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if row:
         keyboard.append(row)
 
-    instruction_text = {
-        "gu": f"✅ પસંદ થયેલ: *{opt_name}*\n\n✍️ હવે તમે જે શોધવા માંગો છો તે ટેક્સ્ટ અથવા નંબર અહીં લખીને મોકલો (દા.ત. `aa`):",
-        "hi": f"✅ चयनित: *{opt_name}*\n\n✍️ अब जो खोजना चाहते हैं वह टेक्स्ट या नंबर यहाँ लिखकर भेजें (उदा. `aa`):",
-        "en": f"✅ Selected: *{opt_name}*\n\n✍️ Now type your search text or number below and send (e.g. `aa`):"
-    }
-
     reply_markup = InlineKeyboardMarkup(keyboard)
     await query.edit_message_text(
-        instruction_text.get(lang, instruction_text["en"]),
+        MESSAGES[lang]["menu_title"],
         reply_markup=reply_markup,
         parse_mode="Markdown"
     )
@@ -358,9 +351,8 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not matches:
             keyboard = [[InlineKeyboardButton(t["menu_btn"], callback_data="show_menu")]]
             await update.message.reply_text(
-                t["no_match"].format(opt_name=opt_name, query=text),
+                "❌ Not available file",
                 reply_markup=InlineKeyboardMarkup(keyboard),
-                parse_mode="Markdown",
             )
             return
     else:
@@ -371,9 +363,8 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not matches:
             keyboard = [[InlineKeyboardButton(t["menu_btn"], callback_data="show_menu")]]
             await update.message.reply_text(
-                t["no_match"].format(opt_name="All", query=text),
+                "❌ Not available file",
                 reply_markup=InlineKeyboardMarkup(keyboard),
-                parse_mode="Markdown",
             )
             return
 
