@@ -253,21 +253,47 @@ async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer(f"Language: {lang.upper()}")
     await show_menu_edit(query, context, lang)
 
-def _left_align_button_text(label: str, target_width: int = 28) -> str:
-    """Pad shorter Telegram inline button labels with Braille blanks so text starts near the left edge."""
-    pad_len = max(0, target_width - len(label))
-    return label + ("\u2800" * pad_len)
+def _visual_width(text: str) -> float:
+    """Estimate proportional UI width of a Telegram button label (handles keycap emojis and narrow/wide letters)."""
+    cleaned = text
+    for d in "0123456789":
+        cleaned = cleaned.replace(f"{d}\ufe0f\u20e3", "E").replace(f"{d}\u20e3", "E")
+    width = 0.0
+    for ch in cleaned:
+        if ch == "E" or ch == "✅":
+            width += 1.45
+        elif ch == "\u2800":
+            width += 1.05
+        elif ch in "MW":
+            width += 0.95
+        elif ch in "IJL. ":
+            width += 0.34
+        elif ch.isdigit():
+            width += 0.58
+        else:
+            width += 0.68
+    return width
+
+def _left_align_button_text(label: str, target_width: float) -> str:
+    """Pad shorter Telegram inline button labels based on visual width so all rows align vertically."""
+    diff = max(0.0, target_width - _visual_width(label))
+    braille_count = int(diff / 1.05)
+    rem = diff - (braille_count * 1.05)
+    en_count = int(rem / 0.45)
+    pad = ("\u2800" * braille_count) + ("\u2002" * en_count)
+    # Append ZWNJ if trailing space exists so Telegram won't trim trailing whitespace
+    if en_count > 0:
+        pad += "\u200c"
+    return label + pad
 
 def _build_search_keyboard(lang: str, selected_idx: int = None) -> InlineKeyboardMarkup:
-    labels = []
-    for opt in SEARCH_OPTIONS:
-        base_name = opt.get(f"name_{lang}", opt["name_gu"])
-        labels.append((opt["idx"], f"✅ {base_name}" if opt["idx"] == selected_idx else base_name))
-    target_width = max(len(lbl) for _, lbl in labels)
-    keyboard = [
-        [InlineKeyboardButton(_left_align_button_text(lbl, target_width), callback_data=f"selopt_{idx}")]
-        for idx, lbl in labels
-    ]
+    base_labels = [(opt["idx"], opt.get(f"name_{lang}", opt["name_gu"])) for opt in SEARCH_OPTIONS]
+    # Keep target width consistent across selection states (account for ✅ prefix width)
+    target_width = max(_visual_width(lbl) for _, lbl in base_labels) + 1.8
+    keyboard = []
+    for idx, base_name in base_labels:
+        lbl = f"✅ {base_name}" if idx == selected_idx else f"\u2800 {base_name}"
+        keyboard.append([InlineKeyboardButton(_left_align_button_text(lbl, target_width), callback_data=f"selopt_{idx}")])
     return InlineKeyboardMarkup(keyboard)
 
 async def show_menu_edit(query, context: ContextTypes.DEFAULT_TYPE, lang: str):
