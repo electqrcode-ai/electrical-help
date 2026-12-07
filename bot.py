@@ -1,12 +1,12 @@
 """
 E&I Helpline - Telegram Chatbot with Google Drive Integration & 24/7 Cloud Support
 Features:
-1. 'Hi' / '/start' triggers language selection: Gujarati, Hindi, English (saved to profile).
-2. 6 Search Options: SPM, KW, RPM, FR, MT, MAKE.
+1. 'Hi' / '/start' triggers search menu (Gujarati, Hindi, English profile support).
+2. 8 Search Options: SPM, KW, RPM, FR, MT, MAKE, APPLICATION (7 filename segments) + ALL SEARCH FILE (priority search across all 7 segments).
 3. Box highlight on select, direct text query input.
-4. '00' in any segment marks file as unavailable.
-5. Max 3 files per page with 'Next' and 'Prev' buttons.
-6. Direct PDF download / view.
+4. All files searchable by their respective segments (including '00').
+5. Max 2 files per page with 'Next' and 'Prev' buttons.
+6. Direct multi-format file download / view (PDF, images, docs, sheets, video).
 7. Built-in lightweight HTTP Health Server for Render / Railway + UptimeRobot (24/7 Free).
 8. Google Drive API + Local fallback support.
 """
@@ -44,42 +44,46 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROFILES_FILE = os.path.join(BASE_DIR, "user_profiles.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 STORAGE_DIR = os.path.join(BASE_DIR, "storage_files")
-PAGE_SIZE = 3
+PAGE_SIZE = 2
 
-# 6 Search Options (SPM, KW, RPM, FR, MT, MAKE)
+NUM_FILENAME_SEGMENTS = 7
+
+# 8 Search Options (1-7 map to filename segments; 8 searches all segments in priority order)
 SEARCH_OPTIONS = [
-    {"idx": 0, "key": "SPM", "name_gu": "1️⃣ 1. SPM (મશીન નંબર)", "name_hi": "1️⃣ 1. SPM (मशीन नंबर)", "name_en": "1️⃣ 1. SPM (Machine No)"},
-    {"idx": 1, "key": "KW", "name_gu": "2️⃣ 2. KW (કિલોવોટ)", "name_hi": "2️⃣ 2. KW (किलोवाट)", "name_en": "2️⃣ 2. KW (Kilowatt)"},
-    {"idx": 2, "key": "RPM", "name_gu": "3️⃣ 3. RPM (સ્પીડ)", "name_hi": "3️⃣ 3. RPM (स्पीड)", "name_en": "3️⃣ 3. RPM (Speed)"},
-    {"idx": 3, "key": "FR", "name_gu": "4️⃣ 4. FR (ફ્રેમ સાઈઝ)", "name_hi": "4️⃣ 4. FR (फ्रेम साइज)", "name_en": "4️⃣ 4. FR (Frame Size)"},
-    {"idx": 4, "key": "MT", "name_gu": "5️⃣ 5. MT (માઉન્ટિંગ)", "name_hi": "5️⃣ 5. MT (माउंटिंग)", "name_en": "5️⃣ 5. MT (Mounting)"},
-    {"idx": 5, "key": "MAKE", "name_gu": "6️⃣ 6. MAKE (કંપની / મેક)", "name_hi": "6️⃣ 6. MAKE (कंपनी / मेक)", "name_en": "6️⃣ 6. MAKE (Manufacturer)"},
+    {"idx": 0, "key": "SPM", "name_gu": "1️⃣ 1. SPM", "name_hi": "1️⃣ 1. SPM", "name_en": "1️⃣ 1. SPM"},
+    {"idx": 1, "key": "KW", "name_gu": "2️⃣ 2. KW", "name_hi": "2️⃣ 2. KW", "name_en": "2️⃣ 2. KW"},
+    {"idx": 2, "key": "RPM", "name_gu": "3️⃣ 3. RPM", "name_hi": "3️⃣ 3. RPM", "name_en": "3️⃣ 3. RPM"},
+    {"idx": 3, "key": "FRAME SIZE", "name_gu": "4️⃣ 4. FRAME SIZE", "name_hi": "4️⃣ 4. FRAME SIZE", "name_en": "4️⃣ 4. FRAME SIZE"},
+    {"idx": 4, "key": "MOUNTING", "name_gu": "5️⃣ 5. MOUNTING", "name_hi": "5️⃣ 5. MOUNTING", "name_en": "5️⃣ 5. MOUNTING"},
+    {"idx": 5, "key": "MAKE", "name_gu": "6️⃣ 6. MAKE", "name_hi": "6️⃣ 6. MAKE", "name_en": "6️⃣ 6. MAKE"},
+    {"idx": 6, "key": "APPLICATION", "name_gu": "7️⃣ 7. APPLICATION", "name_hi": "7️⃣ 7. APPLICATION", "name_en": "7️⃣ 7. APPLICATION"},
+    {"idx": 7, "key": "ALL SEARCH FILE", "name_gu": "8️⃣ 8. ALL SEARCH FILE", "name_hi": "8️⃣ 8. ALL SEARCH FILE", "name_en": "8️⃣ 8. ALL SEARCH FILE"},
 ]
 
 MESSAGES = {
     "gu": {
         "welcome": "🙏 *E&I Helpline માં આપનું સ્વાગત છે!*\n\nકૃપા કરીને તમારી પસંદગીની ભાષા પસંદ કરો:",
-        "menu_title": "✨ *પ્રોફેશનલ સર્ચ કેન્દ્ર:*\nજે વિગત મુજબ શોધવું હોય તે વિકલ્પ પસંદ કરો:",
-        "files_found": "📄 *પરિણામો:* ({from_idx} થી {to_idx} / કુલ {total}) - મહત્તમ ૩ ફાઇલો:",
-        "no_match": "❌ *{opt_name}* માં '{query}' માટે કોઈ ફાઇલ મળી નથી.\n(નોંધ: '00' ધરાવતી ફાઇલ ઉપલબ્ધ ગણાતી નથી)",
+        "menu_title": "✨ *Welcome to E&I Helpline*\nSearch any motor details:",
+        "files_found": "📄 *પરિણામો:* ({from_idx} થી {to_idx} / કુલ {total}) - મહત્તમ ૨ ફાઇલો:",
+        "no_match": "Not available file",
         "next_btn": "Next ➡️",
         "prev_btn": "⬅️ Prev",
         "menu_btn": "🔄 અન્ય સર્ચ ઓપ્શન",
     },
     "hi": {
         "welcome": "🙏 *E&I Helpline में आपका स्वागत है!*\n\nकृपया अपनी पसंदीदा भाषा चुनें:",
-        "menu_title": "✨ *प्रोफेशनल सर्च केंद्र:*\nजिस विकल्प से खोजना चाहते हैं, वह चुनें:",
-        "files_found": "📄 *परिणाम:* ({from_idx} से {to_idx} / कुल {total}) - अधिकतम ३ फाइलें:",
-        "no_match": "❌ *{opt_name}* में '{query}' के लिए कोई फ़ाइल नहीं मिली।\n('00' वाली फाइल उपलब्ध नहीं है)",
+        "menu_title": "✨ *Welcome to E&I Helpline*\nSearch any motor details:",
+        "files_found": "📄 *परिणाम:* ({from_idx} से {to_idx} / कुल {total}) - अधिकतम २ फाइलें:",
+        "no_match": "Not available file",
         "next_btn": "Next ➡️",
         "prev_btn": "⬅️ Prev",
         "menu_btn": "🔄 अन्य सर्च विकल्प",
     },
     "en": {
         "welcome": "🙏 *Welcome to E&I Helpline!*\n\nPlease select your preferred language:",
-        "menu_title": "✨ *Enterprise Search Center:*\nSelect a search option below:",
-        "files_found": "📄 *Matched Results:* ({from_idx} to {to_idx} of {total}) - Max 3 files:",
-        "no_match": "❌ No files found for '{query}' in *{opt_name}*.\n('00' files are excluded)",
+        "menu_title": "✨ *Welcome to E&I Helpline*\nSearch any motor details:",
+        "files_found": "📄 *Matched Results:* ({from_idx} to {to_idx} of {total}) - Max 2 files:",
+        "no_match": "Not available file",
         "next_btn": "Next ➡️",
         "prev_btn": "⬅️ Prev",
         "menu_btn": "🔄 Select Another Option",
@@ -117,7 +121,7 @@ def set_user_lang(user_id: int, lang: str):
 def parse_filename(fn: str) -> Dict[str, Any]:
     base = os.path.splitext(fn)[0]
     parts = base.split("_")
-    segs = [parts[i] if i < len(parts) else "" for i in range(6)]
+    segs = [parts[i] if i < len(parts) else "" for i in range(max(NUM_FILENAME_SEGMENTS, len(parts)))]
     # All files with valid names are searchable by their respective segments
     return {"raw": fn, "base": base, "segments": segs, "is_unavailable": False}
 
@@ -159,15 +163,10 @@ def get_drive_folder_id() -> str:
             pass
     return folder_id or ""
 
-DRIVE_CACHE = {"files": [], "last_fetched": 0}
+DRIVE_CACHE = {"files": []}
 
 def fetch_drive_files() -> List[Dict[str, Any]]:
-    import time
-    now = time.time()
-    # Cache for 60 seconds to prevent unnecessary API hits
-    if DRIVE_CACHE["files"] and (now - DRIVE_CACHE["last_fetched"] < 60):
-        return DRIVE_CACHE["files"]
-
+    """Fetch live file list from Google Drive on every search (zero cache delay)."""
     folder_id = get_drive_folder_id()
     if not folder_id:
         return []
@@ -178,12 +177,26 @@ def fetch_drive_files() -> List[Dict[str, Any]]:
 
     try:
         q = f"'{folder_id}' in parents and trashed = false"
-        res = service.files().list(q=q, fields="files(id, name, webViewLink, size)").execute()
-        drive_items = res.get("files", [])
+        drive_items = []
+        page_token = None
+        while True:
+            res = service.files().list(
+                q=q,
+                pageSize=1000,
+                pageToken=page_token,
+                fields="nextPageToken, files(id, name, webViewLink, size)"
+            ).execute()
+            drive_items.extend(res.get("files", []))
+            page_token = res.get("nextPageToken")
+            if not page_token:
+                break
+
         parsed_files = []
+        SUPPORTED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4"}
         for item in drive_items:
             fn = item["name"]
-            if not fn.lower().endswith(".pdf"):
+            ext = os.path.splitext(fn.lower())[1]
+            if ext not in SUPPORTED_EXTENSIONS:
                 continue
             p = parse_filename(fn)
             p["drive_id"] = item["id"]
@@ -191,8 +204,7 @@ def fetch_drive_files() -> List[Dict[str, Any]]:
             p["is_drive"] = True
             parsed_files.append(p)
         DRIVE_CACHE["files"] = parsed_files
-        DRIVE_CACHE["last_fetched"] = now
-        logger.info(f"Successfully fetched {len(parsed_files)} files from Google Drive.")
+        logger.info(f"Successfully fetched {len(parsed_files)} live files from Google Drive.")
         return parsed_files
     except Exception as e:
         logger.error(f"Error fetching Google Drive files: {e}")
@@ -208,7 +220,8 @@ def get_all_available_files() -> List[Dict[str, Any]]:
     # 2. Local files list
     if not os.path.exists(STORAGE_DIR):
         os.makedirs(STORAGE_DIR, exist_ok=True)
-    all_files = [f for f in os.listdir(STORAGE_DIR) if f.lower().endswith(".pdf")]
+    SUPPORTED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4"}
+    all_files = [f for f in os.listdir(STORAGE_DIR) if os.path.splitext(f.lower())[1] in SUPPORTED_EXTENSIONS]
     
     # Fallback default test files if folder is empty
     if not all_files:
@@ -240,24 +253,30 @@ async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer(f"Language: {lang.upper()}")
     await show_menu_edit(query, context, lang)
 
+def _left_align_button_text(label: str, target_width: int = 28) -> str:
+    """Pad shorter Telegram inline button labels with Braille blanks so text starts near the left edge."""
+    pad_len = max(0, target_width - len(label))
+    return label + ("\u2800" * pad_len)
+
+def _build_search_keyboard(lang: str, selected_idx: int = None) -> InlineKeyboardMarkup:
+    labels = []
+    for opt in SEARCH_OPTIONS:
+        base_name = opt.get(f"name_{lang}", opt["name_gu"])
+        labels.append((opt["idx"], f"✅ {base_name}" if opt["idx"] == selected_idx else base_name))
+    target_width = max(len(lbl) for _, lbl in labels)
+    keyboard = [
+        [InlineKeyboardButton(_left_align_button_text(lbl, target_width), callback_data=f"selopt_{idx}")]
+        for idx, lbl in labels
+    ]
+    return InlineKeyboardMarkup(keyboard)
+
 async def show_menu_edit(query, context: ContextTypes.DEFAULT_TYPE, lang: str):
     context.user_data["selected_opt"] = None
     context.user_data["search_results"] = []
     context.user_data["page"] = 0
 
     t = MESSAGES[lang]
-    keyboard = []
-    row = []
-    for opt in SEARCH_OPTIONS:
-        name = opt.get(f"name_{lang}", opt["name_gu"])
-        row.append(InlineKeyboardButton(name, callback_data=f"selopt_{opt['idx']}"))
-        if len(row) == 2:
-            keyboard.append(row)
-            row = []
-    if row:
-        keyboard.append(row)
-
-    reply_markup = InlineKeyboardMarkup(keyboard)
+    reply_markup = _build_search_keyboard(lang)
     await query.edit_message_text(t["menu_title"], reply_markup=reply_markup, parse_mode="Markdown")
 
 async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang: str):
@@ -266,18 +285,7 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang: st
     context.user_data["page"] = 0
 
     t = MESSAGES[lang]
-    keyboard = []
-    row = []
-    for opt in SEARCH_OPTIONS:
-        name = opt.get(f"name_{lang}", opt["name_gu"])
-        row.append(InlineKeyboardButton(name, callback_data=f"selopt_{opt['idx']}"))
-        if len(row) == 2:
-            keyboard.append(row)
-            row = []
-    if row:
-        keyboard.append(row)
-
-    reply_markup = InlineKeyboardMarkup(keyboard)
+    reply_markup = _build_search_keyboard(lang)
     if update.callback_query:
         await update.callback_query.message.reply_text(t["menu_title"], reply_markup=reply_markup, parse_mode="Markdown")
     elif update.message:
@@ -289,31 +297,32 @@ async def option_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = query.from_user.id
     lang = get_user_lang(user_id) or "en"
 
-    opt = SEARCH_OPTIONS[opt_idx]
-    opt_name = opt.get(f"name_{lang}", opt["name_gu"])
     context.user_data["selected_opt"] = opt_idx
-
     await query.answer()
 
     # Visually mark the selected button with ✅ in Telegram
-    keyboard = []
-    row = []
-    for o in SEARCH_OPTIONS:
-        base_name = o.get(f"name_{lang}", o["name_gu"])
-        btn_label = f"✅ {base_name}" if o["idx"] == opt_idx else base_name
-        row.append(InlineKeyboardButton(btn_label, callback_data=f"selopt_{o['idx']}"))
-        if len(row) == 2:
-            keyboard.append(row)
-            row = []
-    if row:
-        keyboard.append(row)
-
-    reply_markup = InlineKeyboardMarkup(keyboard)
+    reply_markup = _build_search_keyboard(lang, selected_idx=opt_idx)
     await query.edit_message_text(
         MESSAGES[lang]["menu_title"],
         reply_markup=reply_markup,
         parse_mode="Markdown"
     )
+
+def _priority_search(avail_files: List[Dict[str, Any]], clean_text: str) -> List[Dict[str, Any]]:
+    """Search across all filename segments in priority order (SPM -> APPLICATION -> extra segments -> full base name)."""
+    ranked = []
+    for f in avail_files:
+        segs = f["segments"]
+        match_idx = next(
+            (i for i, seg in enumerate(segs) if clean_text in seg.upper()),
+            None,
+        )
+        if match_idx is None and clean_text in f["base"].upper():
+            match_idx = len(segs)
+        if match_idx is not None:
+            ranked.append((match_idx, f))
+    ranked.sort(key=lambda item: item[0])
+    return [item[1] for item in ranked]
 
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
@@ -341,32 +350,21 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     avail_files = get_all_available_files()
     clean_text = text.upper()
 
-    if opt_idx is not None:
-        opt = SEARCH_OPTIONS[opt_idx]
-        opt_name = opt.get(f"name_{lang}", opt["name_gu"])
+    if opt_idx is not None and opt_idx < NUM_FILENAME_SEGMENTS:
         matches = [
             f for f in avail_files
             if clean_text in (f["segments"][opt_idx] if opt_idx < len(f["segments"]) else "").upper()
         ]
-        if not matches:
-            keyboard = [[InlineKeyboardButton(t["menu_btn"], callback_data="show_menu")]]
-            await update.message.reply_text(
-                "❌ Not available file",
-                reply_markup=InlineKeyboardMarkup(keyboard),
-            )
-            return
     else:
-        matches = [
-            f for f in avail_files
-            if any(clean_text in seg.upper() for seg in f["segments"])
-        ]
-        if not matches:
-            keyboard = [[InlineKeyboardButton(t["menu_btn"], callback_data="show_menu")]]
-            await update.message.reply_text(
-                "❌ Not available file",
-                reply_markup=InlineKeyboardMarkup(keyboard),
-            )
-            return
+        matches = _priority_search(avail_files, clean_text)
+
+    if not matches:
+        keyboard = [[InlineKeyboardButton(t["menu_btn"], callback_data="show_menu")]]
+        await update.message.reply_text(
+            "Not available file",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+        )
+        return
 
     context.user_data["search_results"] = matches
     context.user_data["page"] = 0
@@ -422,15 +420,25 @@ async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await send_paginated_results(query.message, context, lang)
 
+def _get_file_icon(filename: str) -> str:
+    ext = os.path.splitext(filename.lower())[1]
+    icons = {
+        ".pdf": "📄", ".png": "🖼️", ".jpg": "🖼️", ".jpeg": "🖼️",
+        ".doc": "📝", ".docx": "📝", ".xlsx": "📊", ".xls": "📊",
+        ".txt": "📃", ".mp4": "🎬",
+    }
+    return icons.get(ext, "📁")
+
 async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
     filename = query.data.replace("getfile_", "")
     filepath = os.path.join(STORAGE_DIR, filename)
+    icon = _get_file_icon(filename)
 
     if os.path.exists(filepath):
         with open(filepath, "rb") as doc:
-            await query.message.reply_document(document=doc, filename=filename, caption=f"📥 {filename}")
+            await query.message.reply_document(document=doc, filename=filename)
         return
 
     # Check if file exists in Google Drive
@@ -440,7 +448,7 @@ async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         service = get_drive_service()
         if service:
             try:
-                progress_msg = await query.message.reply_text(f"⏳ Google Drive માંથી '{filename}' ડાઉનલોડ થઈ રહી છે...")
+                progress_msg = await query.message.reply_text(f"⏳ Downloading '{filename}'...")
                 request = service.files().get_media(fileId=matched["drive_id"])
                 fh = io.BytesIO()
                 downloader = MediaIoBaseDownload(fh, request)
@@ -450,18 +458,17 @@ async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 fh.seek(0)
                 await query.message.reply_document(
                     document=fh,
-                    filename=filename,
-                    caption=f"📥 {filename}\n(Google Drive માંથી)"
+                    filename=filename
                 )
                 await progress_msg.delete()
                 return
             except Exception as e:
                 logger.error(f"Google Drive download failed: {e}")
                 if matched.get("web_link"):
-                    await query.message.reply_text(f"📄 *{filename}*\n\n🔗 [અહીં ક્લિક કરીને ડાઉનલોડ કરો]({matched['web_link']})", parse_mode="Markdown")
+                    await query.message.reply_text(f"{icon} *{filename}*\n\n🔗 [Click here to download]({matched['web_link']})", parse_mode="Markdown")
                     return
 
-    await query.message.reply_text(f"📄 ફાઇલ: {filename}\n(ફાઇલ હાલ ઉપલબ્ધ નથી)")
+    await query.message.reply_text("Not available file")
 
 # Built-in Lightweight Healthcheck Web Server (Keeps Cloud Hosting Alive 24/7)
 async def health_check(request):

@@ -49,6 +49,14 @@
       --c-make: #eab308;
       --c-make-bg: rgba(234, 179, 8, 0.12);
       --c-make-border: rgba(234, 179, 8, 0.4);
+
+      --c-app: #06b6d4;
+      --c-app-bg: rgba(6, 182, 212, 0.12);
+      --c-app-border: rgba(6, 182, 212, 0.4);
+
+      --c-oth: #64748b;
+      --c-oth-bg: rgba(100, 116, 139, 0.12);
+      --c-oth-border: rgba(100, 116, 139, 0.4);
     }
 
     * {
@@ -341,6 +349,12 @@
     .opt-make { background: #261f07; border-color: var(--c-make-border); color: var(--c-make); }
     .opt-make:hover { background: #3d310b; border-color: var(--c-make); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(234, 179, 8, 0.25); }
 
+    .opt-app { background: #08242b; border-color: var(--c-app-border); color: var(--c-app); }
+    .opt-app:hover { background: #0d3842; border-color: var(--c-app); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(6, 182, 212, 0.25); }
+
+    .opt-oth { background: #141c29; border-color: var(--c-oth-border); color: var(--c-oth); }
+    .opt-oth:hover { background: #1e293b; border-color: var(--c-oth); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(100, 116, 139, 0.25); }
+
     /* Active Highlight (Color Change on Selection) */
     .search-card.card-active {
       background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
@@ -547,13 +561,14 @@
       <div class="bot-avatar-orb">✨</div>
       <div class="bot-details">
         <h3>E&I Helpline <span class="corp-tag">Enterprise AI</span></h3>
-        <p><span style="color:#10b981;">● Active</span> &bull; Google Drive Smart Assistant</p>
+        <p><span style="color:#10b981;">● Active</span> &bull; Local Storage Folder Preview</p>
       </div>
     </div>
     <div class="header-actions">
       <div class="meta-pill">🌐 <strong id="lblProfileLang">English</strong></div>
       <div class="badge-files" id="headerFilesLabel">📁 Available Files: <strong id="totalFileCount">0</strong></div>
       <button class="refresh-btn" id="refreshBtnEl" onclick="reloadLocalFiles()" title="Re-scan storage_files">🔄 Refresh</button>
+      <label class="refresh-btn" title="Select local storage_files folder" style="cursor:pointer; display:inline-flex; align-items:center;">📂 Folder<input type="file" webkitdirectory multiple onchange="handleFolderPick(event)" style="display:none;" /></label>
       <button class="refresh-btn" id="clearBtnEl" onclick="resetChat()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;" title="Clear Chat / Reset">🗑️ Clear</button>
     </div>
   </div>
@@ -574,29 +589,31 @@
 </div>
 
 <script>
-// 6 Colorful Enterprise Search Options (SPM, KW, RPM, FR, MT, MAKE)
+// 8 Colorful Enterprise Search Options (1-7 segments + 8 ALL SEARCH FILE)
 const searchOptions = [
-  { idx: 0, key: "SPM",  cardClass: "opt-spm",  icon: "🏷️", name_gu: "1. SPM (મશીન નંબર)",   name_hi: "1. SPM (मशीन नंबर)",   name_en: "1. SPM (Machine No)" },
-  { idx: 1, key: "KW",   cardClass: "opt-kw",   icon: "⚡", name_gu: "2. KW (કિલોવોટ)",       name_hi: "2. KW (किलोवाट)",      name_en: "2. KW (Kilowatt)" },
-  { idx: 2, key: "RPM",  cardClass: "opt-rpm",  icon: "🔄", name_gu: "3. RPM (સ્પીડ)",         name_hi: "3. RPM (स्पीड)",        name_en: "3. RPM (Speed)" },
-  { idx: 3, key: "FR",   cardClass: "opt-fr",   icon: "📏", name_gu: "4. FR (ફ્રેમ સાઈઝ)",    name_hi: "4. FR (फ्रेમ साइज)",   name_en: "4. FR (Frame Size)" },
-  { idx: 4, key: "MT",   cardClass: "opt-mt",   icon: "🔩", name_gu: "5. MT (માઉન્ટિંગ)",     name_hi: "5. MT (माउंटिंग)",     name_en: "5. MT (Mounting)" },
-  { idx: 5, key: "MAKE", cardClass: "opt-make", icon: "🏭", name_gu: "6. MAKE (કંપની / મેક)", name_hi: "6. MAKE (कंपनी / मेक)", name_en: "6. MAKE (Manufacturer)" }
+  { idx: 0, key: "SPM",  cardClass: "opt-spm",  icon: "🏷️", name_gu: "1. SPM",             name_hi: "1. SPM",             name_en: "1. SPM" },
+  { idx: 1, key: "KW",   cardClass: "opt-kw",   icon: "⚡", name_gu: "2. KW",              name_hi: "2. KW",              name_en: "2. KW" },
+  { idx: 2, key: "RPM",  cardClass: "opt-rpm",  icon: "🔄", name_gu: "3. RPM",             name_hi: "3. RPM",             name_en: "3. RPM" },
+  { idx: 3, key: "FRAME SIZE",   cardClass: "opt-fr",   icon: "📏", name_gu: "4. FRAME SIZE",    name_hi: "4. FR (फ्रेમ साइज)",   name_en: "4. FRAME SIZE" },
+  { idx: 4, key: "MOUNTING",    cardClass: "opt-mt",   icon: "🔩", name_gu: "5. MOUNTING",        name_hi: "5. MOUNTING",        name_en: "5. MOUNTING" },
+  { idx: 5, key: "MAKE", cardClass: "opt-make", icon: "🏭", name_gu: "6. MAKE",            name_hi: "6. MAKE",            name_en: "6. MAKE" },
+  { idx: 6, key: "APPLICATION", cardClass: "opt-app", icon: "⚙️", name_gu: "7. APPLICATION",     name_hi: "7. APPLICATION",     name_en: "7. APPLICATION" },
+  { idx: 7, key: "ALL SEARCH FILE", cardClass: "opt-oth", icon: "🔎", name_gu: "8. ALL SEARCH FILE", name_hi: "8. ALL SEARCH FILE", name_en: "8. ALL SEARCH FILE" }
 ];
 
 const i18n = {
   gu: {
     btnSend: "મોકલો",
     defaultPlaceholder: "અહીં સર્ચ ટેક્સ્ટ લખો અથવા Hi મોકલો...",
-    mainMenuTitle: "✨ <strong>પ્રોફેશનલ સર્ચ કેન્દ્ર:</strong><br>જે વિગત મુજબ શોધવું હોય તે બોક્સ પર ક્લિક કરો:",
+    mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
     inputPlaceholder: (name) => `${name} માટે શોધવા અહીં લખો...`,
     selectedBadge: "✓ પસંદ થયેલ",
-    filesFound: (total, from, to) => `📄 <strong>પરિણામો:</strong> <span style="color:#38bdf8; font-weight:700;">${total} માંથી ${from} થી ${to}</span> (મહત્તમ ૩ ફાઇલો):`,
+    filesFound: (total, from, to) => `📄 <strong>પરિણામો:</strong> <span style="color:#38bdf8; font-weight:700;">${total} માંથી ${from} થી ${to}</span> (મહત્તમ ૨ ફાઇલો):`,
     clickDirectlyNotice: "ફાઇલ જોવા કે ડાઉનલોડ કરવા સીધું ક્લિક કરો:",
     nextBtn: "Next ➡️ (વધુ ફાઇલો)",
     prevBtn: "⬅️ Prev (પાછળ)",
     backBtn: "🔄 અન્ય સર્ચ ઓપ્શન પસંદ કરો",
-    noMatch: (txt, optName) => `❌ <strong>${optName}</strong> માં <strong>'${txt}'</strong> માટે કોઈ ફાઇલ મળી નથી. (નોંધ: '00' ધરાવતી ફાઇલ ઉપલબ્ધ ગણાતી નથી).`,
+    noMatch: (txt, optName) => `Not available file`,
     headerFiles: "📁 ઉપલબ્ધ ફાઇલો:",
     refreshBtn: "🔄 રીફ્રેશ",
     refreshTitle: "storage_files ફરી સ્કેન કરો",
@@ -608,15 +625,15 @@ const i18n = {
   hi: {
     btnSend: "भेजें",
     defaultPlaceholder: "यहाँ सर्च टेक्स्ट लिखें या Hi भेजें...",
-    mainMenuTitle: "✨ <strong>प्रोफेशनल सर्च केंद्र:</strong><br>जिस विकल्प से खोजना चाहते हैं, उस बॉक्स पर क्लिक करें:",
+    mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
     inputPlaceholder: (name) => `${name} के लिए टेक्स्ट यहाँ लिखें...`,
     selectedBadge: "✓ चयनित",
-    filesFound: (total, from, to) => `📄 <strong>परिणाम:</strong> <span style="color:#38bdf8; font-weight:700;">${total} में से ${from} से ${to}</span> (अधिकतम ३ फाइलें):`,
+    filesFound: (total, from, to) => `📄 <strong>परिणाम:</strong> <span style="color:#38bdf8; font-weight:700;">${total} में से ${from} से ${to}</span> (अधिकतम २ फाइलें):`,
     clickDirectlyNotice: "फाइल देखने या डाउनलोड करने के लिए सीधा क्लिक करें:",
     nextBtn: "Next ➡️ (आगे)",
     prevBtn: "⬅️ Prev (पीछे)",
     backBtn: "🔄 अन्य सर्च विकल्प चुनें",
-    noMatch: (txt, optName) => `❌ <strong>${optName}</strong> में <strong>'${txt}'</strong> के लिए कोई फ़ाइल नहीं मिली। ('00' वाली फाइल उपलब्ध नहीं है).`,
+    noMatch: (txt, optName) => `Not available file`,
     headerFiles: "📁 उपलब्ध फाइलें:",
     refreshBtn: "🔄 रीफ्रेश",
     refreshTitle: "storage_files फिर से स्कैन करें",
@@ -628,15 +645,15 @@ const i18n = {
   en: {
     btnSend: "Send",
     defaultPlaceholder: "Type search query or send Hi...",
-    mainMenuTitle: "✨ <strong>Enterprise Search Center:</strong><br>Select an option below to filter:",
+    mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
     inputPlaceholder: (name) => `Type query for ${name}...`,
     selectedBadge: "✓ Selected",
-    filesFound: (total, from, to) => `📄 <strong>Matched Results:</strong> <span style="color:#38bdf8; font-weight:700;">${from} to ${to} of ${total}</span> (Max 3 files):`,
+    filesFound: (total, from, to) => `📄 <strong>Matched Results:</strong> <span style="color:#38bdf8; font-weight:700;">${from} to ${to} of ${total}</span> (Max 2 files):`,
     clickDirectlyNotice: "Click any file below to open directly:",
     nextBtn: "Next ➡️",
     prevBtn: "⬅️ Prev",
     backBtn: "🔄 Select Another Option",
-    noMatch: (txt, optName) => `❌ No files matched <strong>'${txt}'</strong> in <strong>${optName}</strong>. ('00' files are excluded).`,
+    noMatch: (txt, optName) => `Not available file`,
     headerFiles: "📁 Available Files:",
     refreshBtn: "🔄 Refresh",
     refreshTitle: "Re-scan storage_files",
@@ -651,39 +668,35 @@ let userProfile = {
   lang: localStorage.getItem('ei_helpline_lang') || 'en'
 };
 
-// Fallback sample files list (Format: aa_bb_cc_dd_ee_ff.pdf)
+// Local storage_files fallback list (used only when opened via file:// without local server)
 let rawFiles = [
-  "aa_bb_cc_dd_ee_ff.pdf",
-  "aa_bb_cc_dd_ee_01.pdf",
-  "aa_bb_cc_dd_ee_02.pdf",
-  "aa_bb_cc_dd_ee_03.pdf",
-  "aa_bb_cc_dd_ee_04.pdf",
-  "ab_cd_ef_gh_ij_kl.pdf",
-  "aa_bb_00_dd_ee_ff.pdf",      // Contains 00 -> Unavailable!
-  "ab_cd_00_gh_ij_kl.pdf"       // Contains 00 -> Unavailable!
+  { name: "aa_bb_00_dd_ee_ff_src.pdf", webLink: "" },
+  { name: "AA_BB_CC_DD.pdf", webLink: "" },
+  { name: "aa_bb_cc_dd_ee_01.pdf", webLink: "" },
+  { name: "aa_bb_cc_dd_ee_02.pdf", webLink: "" },
+  { name: "aa_bb_cc_dd_ee_03.pdf", webLink: "" },
+  { name: "aa_bb_cc_dd_ee_04.pdf", webLink: "" },
+  { name: "aa_bb_cc_dd_ee_ff_sinter_ht.pdf", webLink: "" },
+  { name: "ab_cd_00_gh_ij_kl_hrd.pdf", webLink: "" },
+  { name: "ab_cd_ef_gh_ij_kl.pdf", webLink: "" },
+  { name: "test1_test2_sample3_test4_test5_test6.pdf", webLink: "" }
 ];
 
 // Active State
 let selectedFilter = null;
 let currentSearchResults = [];
 let currentPage = 0;
-const pageSize = 3;
+const pageSize = 2;
 
-// Parse file: aa_bb_cc_dd_ee_ff.ext (Extension ignored!)
-function parseSegments(fn) {
+// Parse file: aa_bb_cc_dd_ee_ff_gg...ext (keep all underscore parts before extension)
+function parseSegments(item) {
+  const fn = typeof item === "string" ? item : item.name;
+  const webLink = typeof item === "string" ? "" : (item.webLink || "");
   const base = fn.replace(/\.[^/.]+$/, "");
+  const ext = (fn.match(/\.([^/.]+)$/)?.[1] || "FILE").toUpperCase();
   const parts = base.split('_');
-  const segs = [
-    parts[0] || "",
-    parts[1] || "",
-    parts[2] || "",
-    parts[3] || "",
-    parts[4] || "",
-    parts[5] || ""
-  ];
-  // Rule: If ANY segment has '00' or '0', file is completely UNAVAILABLE!
-  const isUnavailable = segs.some(s => s === '00' || s === '0');
-  return { raw: fn, base: base, segments: segs, isUnavailable: isUnavailable };
+  const segs = Array.from({ length: Math.max(7, parts.length) }, (_, i) => parts[i] || "");
+  return { raw: fn, base: base, ext: ext, webLink: webLink, segments: segs, isUnavailable: false };
 }
 
 function getAvailableFiles() {
@@ -708,12 +721,37 @@ function updateHeader() {
   }
 }
 
+let pickedFolderFiles = null;
+
+function handleFolderPick(event) {
+  const files = Array.from(event.target.files || []);
+  if (files.length > 0) {
+    pickedFolderFiles = files.map(f => ({
+      name: f.name,
+      webLink: URL.createObjectURL(f)
+    }));
+    rawFiles = pickedFolderFiles;
+    updateHeader();
+    addBotMessage(`📂 <strong>Local folder loaded:</strong> ${rawFiles.length} files ready to search.`);
+  }
+}
+
 async function reloadLocalFiles() {
+  // 1. If user picked local folder manually in browser (works on file:// too)
+  if (pickedFolderFiles && pickedFolderFiles.length > 0) {
+    rawFiles = pickedFolderFiles;
+    updateHeader();
+    return;
+  }
+
+  // 2. Fetch live file list from local storage_files server (/api/files)
   try {
-    const res = await fetch('/api/files');
+    const res = await fetch('/api/files?_ts=' + Date.now(), { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data.files && data.files.length > 0) rawFiles = data.files;
+      if (data.files && data.files.length > 0) {
+        rawFiles = data.files.map(fn => ({ name: fn, webLink: "" }));
+      }
     }
   } catch (e) {
     console.log("Local fetch note:", e);
@@ -831,7 +869,7 @@ function selectSearchFilter(idx, btnEl) {
 }
 
 // 4. Process User Text Search Query
-function processUserMsg(txt) {
+async function processUserMsg(txt) {
   const clean = txt.trim().toUpperCase();
   const lower = txt.toLowerCase();
 
@@ -841,17 +879,19 @@ function processUserMsg(txt) {
     return;
   }
 
-  // If user says Hi or start -> Directly show the 6 search options in the selected language!
+  // If user says Hi or start -> Directly show the 8 search options
   if (lower === 'hi' || lower === 'hello' || lower === '/start' || lower === 'start') {
+    await reloadLocalFiles();
     showSixSearchOptions();
     return;
   }
 
+  await reloadLocalFiles();
   const t = i18n[userProfile.lang];
   const avail = getAvailableFiles();
 
-  // If a specific filter is selected, check that specific segment!
-  if (selectedFilter) {
+  // If a specific segment filter (1-7) is selected, check that specific segment!
+  if (selectedFilter && selectedFilter.idx < 7) {
     const idx = selectedFilter.idx;
     const filterName = selectedFilter[`name_${userProfile.lang}`] || selectedFilter.name_gu;
     
@@ -866,14 +906,22 @@ function processUserMsg(txt) {
       return;
     }
   } else {
-    // If no filter selected yet, search across all segments
-    currentSearchResults = avail.filter(f => {
-      return f.segments.some(s => s.toUpperCase() === clean || s.toUpperCase().includes(clean));
-    });
+    // 8. ALL SEARCH FILE (or no filter selected): priority order SPM (0) -> extra segments -> full base name
+    currentSearchResults = avail
+      .map(f => {
+        let matchIdx = f.segments.findIndex(s => s.toUpperCase() === clean || s.toUpperCase().includes(clean));
+        if (matchIdx === -1 && f.base.toUpperCase().includes(clean)) {
+          matchIdx = f.segments.length;
+        }
+        return { file: f, matchIdx };
+      })
+      .filter(item => item.matchIdx !== -1)
+      .sort((a, b) => a.matchIdx - b.matchIdx)
+      .map(item => item.file);
 
     if (currentSearchResults.length === 0) {
       let btns = `<div class="nav-actions"><button class="nav-btn" onclick="showSixSearchOptions()">${t.backBtn}</button></div>`;
-      addBotMessage(t.noMatch(txt, "All Segments"), btns);
+      addBotMessage(t.noMatch(txt, "ALL SEARCH FILE"), btns);
       return;
     }
   }
@@ -893,13 +941,15 @@ function renderPaginatedResults() {
 
   let btns = '<div class="files-list">';
   batch.forEach(f => {
+    const safeRaw = f.raw.replace(/'/g, "\\'");
+    const safeLink = (f.webLink || "").replace(/'/g, "\\'");
     btns += `
-    <div class="file-card-btn" onclick="openFileDirectly('${f.raw}')" role="button" tabindex="0">
+    <div class="file-card-btn" onclick="openFileDirectly('${safeRaw}', '${safeLink}')" role="button" tabindex="0">
       <div class="file-info-group">
-        <div class="pdf-badge">PDF</div>
+        <div class="pdf-badge">${f.ext || 'PDF'}</div>
         <div>
-          <span class="file-name-title">${f.base}.pdf</span>
-          <span class="file-segments-pill">${f.segments[0]} | ${f.segments[1]} | ${f.segments[2]} | ${f.segments[3]} | ${f.segments[4]} | ${f.segments[5]}</span>
+          <span class="file-name-title">${f.raw}</span>
+          <span class="file-segments-pill">${f.segments.filter(Boolean).join(' | ')}</span>
         </div>
       </div>
       <div class="open-action-tag">
@@ -929,8 +979,12 @@ function changePage(delta) {
   renderPaginatedResults();
 }
 
-// DIRECT OPEN: Opens file in new tab immediately without intermediate prompt/message!
-function openFileDirectly(filename) {
+// DIRECT OPEN: Opens Google Drive file or local file in new tab immediately!
+function openFileDirectly(filename, webLink) {
+  if (webLink) {
+    window.open(webLink, '_blank');
+    return;
+  }
   const url = (window.location.protocol === 'file:')
     ? ('storage_files/' + encodeURIComponent(filename))
     : ('/storage_files/' + encodeURIComponent(filename));
