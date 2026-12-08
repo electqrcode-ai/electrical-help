@@ -50,7 +50,7 @@ NUM_FILENAME_SEGMENTS = 7
 
 # 8 Search Options (1-7 map to filename segments; 8 searches all segments in priority order)
 SEARCH_OPTIONS = [
-    {"idx": 0, "key": "SPM", "name_gu": "1️⃣ 1. SPM", "name_hi": "1️⃣ 1. SPM", "name_en": "1️⃣ 1. SPM"},
+    {"idx": 0, "key": "SPM / SR. NO.", "name_gu": "1️⃣ 1. SPM / SR. NO.", "name_hi": "1️⃣ 1. SPM / SR. NO.", "name_en": "1️⃣ 1. SPM / SR. NO."},
     {"idx": 1, "key": "KW", "name_gu": "2️⃣ 2. KW", "name_hi": "2️⃣ 2. KW", "name_en": "2️⃣ 2. KW"},
     {"idx": 2, "key": "RPM", "name_gu": "3️⃣ 3. RPM", "name_hi": "3️⃣ 3. RPM", "name_en": "3️⃣ 3. RPM"},
     {"idx": 3, "key": "FRAME SIZE", "name_gu": "4️⃣ 4. FRAME SIZE", "name_hi": "4️⃣ 4. FRAME SIZE", "name_en": "4️⃣ 4. FRAME SIZE"},
@@ -272,6 +272,8 @@ def _visual_width(text: str) -> float:
             width += 0.36
         elif ch in ". ":
             width += 0.30
+        elif ch == "/":
+            width += 0.42
         elif ch.isdigit():
             width += 0.58
         else:
