@@ -19,7 +19,7 @@
 | **Python 3.10+** | મુખ્ય પ્રોગ્રામિંગ લેંગ્વેજ |
 | **python-telegram-bot (v22+)** | Telegram Bot API હેન્ડલિંગ, મેનૂ બટન્સ, યુઝર ચેટ |
 | **Google Drive API (v3)** | Google Drive માંથી PDF ફાઇલો ઓટોમેટિક ફેચ અને ડાઉનલોડ કરવા |
-| **aiohttp** | એસિન્ક્રોનસ વેબ સર્વર & હેલ્થ ચેક એન્ડપોઇન્ટ (`/health`) |
+| **aiohttp** | એક જ સર્વિસમાં browser UI (`/`), Google Drive file list API (`/api/files`) અને health check (`/health`) |
 | **Render.com** | ક્લાઉડ વેબ સર્વિસ હોસ્ટિંગ (Free Tier) |
 | **UptimeRobot** | ૨૪ કલાક સર્વરને એક્ટિવ રાખવા માટે દર ૫ મિનિટે પિંગ મોનિટરિંગ |
 | **GitHub** | વર્ઝન કંટ્રોલ અને ઓટોમેટિક ડેપ્લોયમેન્ટ સોર્સ |
@@ -59,6 +59,7 @@
 - **Google Drive API Key:** સુરક્ષા માટે અહીં સંગ્રહિત નથી; Renderમાં `GOOGLE_DRIVE_API_KEY` environment variable તરીકે સેટ કરો.
 - **પરમિશન:** ગૂગલ ડ્રાઇવ ફોલ્ડરને **"Anyone with the link can view"** (Viewer) સેટ કરવામાં આવ્યું છે જેથી બોટ તેને રીડ કરી શકે.
 - **રીઅલ-ટાઇમ ફેચિંગ (Real-Time Sync):** બોટ દરેક સર્ચ વખતે સીધું Google Drive API (`pageSize=1000`) માંથી તાજું ફાઇલ લિસ્ટ લાવે છે (કોઈ ૬૦-સેકન્ડની રાહ જોયા વગર), જેથી ડ્રાઇવમાં નવી ફાઇલ ઉમેરતાં કે રીનેમ કરતાં જ તરત સર્ચમાં મળી જાય છે.
+- **Browser website:** Render પર `/` ખોલવાથી simulator આવે છે અને `/api/files` backend દ્વારા Driveની તાજી file list આપે છે. API key ફક્ત Render environmentમાં રહે છે; browser સુધી મોકલાતી નથી. Browserમાં ફાઇલ ખોલવા માટે Google Drive viewer link વપરાય છે.
 
 ---
 
@@ -66,6 +67,8 @@
 Render પર **Web Service** તરીકે ડેપ્લોય કરવામાં આવેલ છે:
 - **Build Command:** `pip install -r requirements.txt`
 - **Start Command:** `python bot.py`
+- **Website:** એ જ serviceનું root URL (`/`); અલગ static service જરૂરી નથી.
+- **Auto deploy:** `render.yaml`નું `autoDeploy: true` `main` branchની નવી commits deploy કરે છે.
 
 ### જરૂરી Environment Variables:
 | Variable Name | Value / વિગત |

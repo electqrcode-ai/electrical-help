@@ -34,8 +34,9 @@
    - `TELEGRAM_BOT_TOKEN` = તમારા BotFather નું ટોકન
    - `GOOGLE_DRIVE_FOLDER_ID` = તમારા Google Drive ફોલ્ડરની ID
    - `GOOGLE_DRIVE_API_KEY` = Google Cloud Consoleમાં બનાવેલી અને ફક્ત Google Drive API માટે મર્યાદિત key
-6. **Deploy Web Service** પર ક્લિક કરો. ૨ મિનિટમાં બોટ લાઈવ થઈ જશે!
-7. Render તમને એક ફ્રી URL આપશે (જેમ કે `https://ei-helpline-bot.onrender.com`).
+6. **Deploy Web Service** પર ક્લિક કરો. આ જ service Telegram bot અને browser website બંને ચલાવશે.
+7. Render URL ખોલતાં browser simulator દેખાશે; `/health` health check endpoint છે.
+8. GitHubમાં `main` branch push થતાં Render નવી commit auto-deploy કરશે (`render.yaml`માં `autoDeploy: true`).
 
 ---
 

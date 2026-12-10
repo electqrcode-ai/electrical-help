@@ -150,14 +150,18 @@ def get_drive_folder_id() -> str:
 
 DRIVE_CACHE = {"files": []}
 
-def fetch_drive_files() -> List[Dict[str, Any]]:
+def fetch_drive_files(strict: bool = False) -> List[Dict[str, Any]]:
     """Fetch live file list from Google Drive on every search (zero cache delay)."""
     folder_id = get_drive_folder_id()
     if not folder_id:
+        if strict:
+            raise RuntimeError("Google Drive folder is not configured")
         return []
 
     service = get_drive_service()
     if not service:
+        if strict:
+            raise RuntimeError("Google Drive credentials are not configured")
         return []
 
     try:
@@ -192,7 +196,9 @@ def fetch_drive_files() -> List[Dict[str, Any]]:
         logger.info(f"Successfully fetched {len(parsed_files)} live files from Google Drive.")
         return parsed_files
     except Exception as e:
-        logger.error(f"Error fetching Google Drive files: {e}")
+        logger.error("Google Drive file listing failed (%s)", type(e).__name__)
+        if strict:
+            raise RuntimeError("Google Drive file listing failed") from e
         return DRIVE_CACHE["files"]
 
 def get_all_available_files() -> List[Dict[str, Any]]:
@@ -519,9 +525,41 @@ async def health_check(request):
         "uptime": "active"
     })
 
+async def browser_home(request):
+    return web.FileResponse(
+        os.path.join(BASE_DIR, "index.html"),
+        headers={"Cache-Control": "no-cache"},
+    )
+
+async def browser_drive_files(request):
+    try:
+        drive_files = await asyncio.to_thread(fetch_drive_files, True)
+    except Exception as e:
+        logger.warning("Browser Drive list unavailable (%s)", type(e).__name__)
+        return web.json_response(
+            {"error": "Drive file list is temporarily unavailable", "files": []},
+            status=503,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    files = []
+    for item in drive_files:
+        link = item.get("web_link") or (
+            f"https://drive.google.com/uc?id={item['drive_id']}&export=download"
+            if item.get("drive_id") else ""
+        )
+        files.append({"name": item["raw"], "webLink": link})
+
+    return web.json_response(
+        {"files": files},
+        headers={"Cache-Control": "no-store"},
+    )
+
 async def start_web_server(port: int):
     app = web.Application()
-    app.router.add_get("/", health_check)
+    app.router.add_get("/", browser_home)
+    app.router.add_get("/index.html", browser_home)
+    app.router.add_get("/api/files", browser_drive_files)
     app.router.add_get("/health", health_check)
     runner = web.AppRunner(app)
     await runner.setup()

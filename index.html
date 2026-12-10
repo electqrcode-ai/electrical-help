@@ -744,17 +744,21 @@ async function reloadLocalFiles() {
     return;
   }
 
-  // 2. Fetch live file list from local storage_files server (/api/files)
+  // 2. Fetch the live Google Drive list from the same-origin server API.
   try {
     const res = await fetch('/api/files?_ts=' + Date.now(), { cache: "no-store" });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.files && data.files.length > 0) {
-        rawFiles = data.files.map(fn => ({ name: fn, webLink: "" }));
-      }
-    }
+    if (!res.ok) throw new Error(`Drive list request failed (${res.status})`);
+    const data = await res.json();
+    if (!Array.isArray(data.files)) throw new Error("Invalid Drive list response");
+    rawFiles = data.files.map(file => typeof file === "string"
+      ? ({ name: file, webLink: "" })
+      : ({ name: file.name, webLink: file.webLink || "" })
+    ).filter(file => typeof file.name === "string" && file.name.length > 0);
   } catch (e) {
-    console.log("Local fetch note:", e);
+    console.warn("Could not load the Google Drive file list:", e);
+    if (window.location.protocol !== 'file:') {
+      rawFiles = [];
+    }
   }
   updateHeader();
 }
@@ -940,16 +944,18 @@ function renderPaginatedResults() {
   let html = `${t.filesFound(total, startIdx + 1, Math.min(startIdx + pageSize, total))}<br><span style="font-size:12.5px; color:#94a3b8;">${t.clickDirectlyNotice}</span>`;
 
   let btns = '<div class="files-list">';
-  batch.forEach(f => {
-    const safeRaw = f.raw.replace(/'/g, "\\'");
-    const safeLink = (f.webLink || "").replace(/'/g, "\\'");
+  batch.forEach((f, batchIndex) => {
+    const fileIndex = startIdx + batchIndex;
+    const safeRaw = escapeHtml(f.raw);
+    const safeExt = escapeHtml(f.ext || 'PDF');
+    const safeSegments = escapeHtml(f.segments.filter(Boolean).join(' | '));
     btns += `
-    <div class="file-card-btn" onclick="openFileDirectly('${safeRaw}', '${safeLink}')" role="button" tabindex="0">
+    <div class="file-card-btn" data-file-index="${fileIndex}" role="button" tabindex="0">
       <div class="file-info-group">
-        <div class="pdf-badge">${f.ext || 'PDF'}</div>
+        <div class="pdf-badge">${safeExt}</div>
         <div>
-          <span class="file-name-title">${f.raw}</span>
-          <span class="file-segments-pill">${f.segments.filter(Boolean).join(' | ')}</span>
+          <span class="file-name-title">${safeRaw}</span>
+          <span class="file-segments-pill">${safeSegments}</span>
         </div>
       </div>
       <div class="open-action-tag">
@@ -972,6 +978,20 @@ function renderPaginatedResults() {
   btns += `<div style="margin-top:8px;"><button class="nav-btn" style="width:100%;" onclick="showSixSearchOptions()">${t.backBtn}</button></div>`;
 
   addBotMessage(html, btns);
+  const message = document.getElementById('chatArea').lastElementChild;
+  message.querySelectorAll('.file-card-btn[data-file-index]').forEach(card => {
+    const openSelectedFile = () => {
+      const file = currentSearchResults[Number(card.dataset.fileIndex)];
+      if (file) openFileDirectly(file.raw, file.webLink);
+    };
+    card.addEventListener('click', openSelectedFile);
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openSelectedFile();
+      }
+    });
+  });
 }
 
 function changePage(delta) {
@@ -982,13 +1002,13 @@ function changePage(delta) {
 // DIRECT OPEN: Opens Google Drive file or local file in new tab immediately!
 function openFileDirectly(filename, webLink) {
   if (webLink) {
-    window.open(webLink, '_blank');
+    window.open(webLink, '_blank', 'noopener,noreferrer');
     return;
   }
   const url = (window.location.protocol === 'file:')
     ? ('storage_files/' + encodeURIComponent(filename))
     : ('/storage_files/' + encodeURIComponent(filename));
-  window.open(url, '_blank');
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 window.onload = async function() {

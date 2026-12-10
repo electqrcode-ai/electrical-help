@@ -24,6 +24,19 @@
 
 ---
 
+## 🌐 Render પર Website અને Telegram Bot
+
+એક જ Render Web Service બંને ચલાવે છે:
+
+- `/` પર browser simulator ખૂલે છે.
+- `/api/files` Google Driveમાંથી નવી file list આપે છે; browserમાં Driveની API key મોકલાતી નથી.
+- `/health` service health check માટે છે.
+- Telegram bot એ જ serviceમાં polling કરે છે.
+
+Renderમાં આ GitHub repositoryનો `main` branch connect કરો અને environment variables `TELEGRAM_BOT_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`, તથા `GOOGLE_DRIVE_API_KEY` સેટ રાખો. `render.yaml`માં `autoDeploy: true` હોવાથી `main` પર push થયેલા નવા commits deploy શરૂ કરે છે. Browserમાં ફાઇલ ખોલવા માટે Drive folder/file permissions viewer access આપે તેવી હોવી જોઈએ.
+
+---
+
 એડમિન મોડ હાલમાં સક્રિય નથી. કોઈ પાસકોડ કે API key દસ્તાવેજોમાં ન રાખો.
 
 ---
