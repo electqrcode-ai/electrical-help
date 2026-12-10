@@ -66,6 +66,12 @@
       font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
 
+    html {
+      width: 100%;
+      min-height: 100%;
+      color-scheme: dark;
+    }
+
     body {
       background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 65%);
       color: var(--text-primary);
@@ -73,13 +79,17 @@
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      min-height: 100dvh;
       padding: 14px;
+      overscroll-behavior: none;
     }
 
     .app-container {
       width: 100%;
       max-width: 980px;
       height: 94vh;
+      height: min(94dvh, 940px);
+      min-height: 0;
       background: rgba(17, 24, 39, 0.92);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
@@ -98,12 +108,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
       border-bottom: 1px solid var(--border-subtle);
     }
     .bot-info {
       display: flex;
       align-items: center;
       gap: 14px;
+      min-width: 0;
+    }
+    .bot-details {
+      min-width: 0;
     }
     .bot-avatar-orb {
       width: 46px;
@@ -142,6 +158,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
+      line-height: 1.4;
     }
     .corp-tag {
       background: rgba(99, 102, 241, 0.2);
@@ -157,6 +175,8 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
     }
     .meta-pill {
       background: rgba(30, 41, 59, 0.7);
@@ -200,8 +220,10 @@
     /* Chat Messages Stream */
     .chat-area {
       flex: 1;
+      min-height: 0;
       padding: 24px;
       overflow-y: auto;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -214,6 +236,7 @@
       line-height: 1.6;
       font-size: 15px;
       position: relative;
+      overflow-wrap: anywhere;
       animation: msgPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes msgPop {
@@ -280,7 +303,7 @@
     /* 6 Colorful Enterprise Search Option Cards */
     .btn-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
       gap: 12px;
       margin-top: 14px;
     }
@@ -312,6 +335,7 @@
       display: flex;
       align-items: center;
       gap: 14px;
+      min-width: 0;
     }
     .card-icon {
       font-size: 26px;
@@ -416,6 +440,8 @@
       display: flex;
       align-items: center;
       gap: 14px;
+      flex: 1;
+      min-width: 0;
     }
     .pdf-badge {
       width: 40px;
@@ -436,12 +462,14 @@
       font-weight: 700;
       color: #38bdf8;
       display: block;
+      overflow-wrap: anywhere;
     }
     .file-segments-pill {
       font-size: 12px;
       color: #94a3b8;
       display: block;
       margin-top: 3px;
+      overflow-wrap: anywhere;
     }
     .open-action-tag {
       background: rgba(14, 165, 233, 0.18);
@@ -549,6 +577,308 @@
     .send-btn:hover {
       transform: translateY(-1px);
       box-shadow: 0 6px 22px rgba(99, 102, 241, 0.55);
+    }
+
+    button,
+    [role="button"] {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    [role="button"]:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #93c5fd;
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 10px;
+      }
+
+      .app-container {
+        max-width: 100%;
+        height: 96vh;
+        height: min(96dvh, 940px);
+      }
+
+      .chat-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px 18px;
+      }
+
+      .header-actions {
+        justify-content: flex-start;
+      }
+
+      .chat-area {
+        padding: 18px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        align-items: stretch;
+        padding: 0;
+      }
+
+      .app-container {
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .chat-header {
+        gap: 12px;
+        padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+      }
+
+      .bot-info {
+        gap: 11px;
+      }
+
+      .bot-avatar-orb {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        border-radius: 12px;
+        font-size: 22px;
+      }
+
+      .bot-details h3 {
+        font-size: 16px;
+      }
+
+      .bot-details p {
+        font-size: 12px;
+      }
+
+      .corp-tag {
+        font-size: 10px;
+      }
+
+      .header-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+      }
+
+      .meta-pill,
+      .badge-files,
+      .header-actions button {
+        min-width: 0;
+        min-height: 44px;
+        justify-content: center;
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 12px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+
+      .chat-area {
+        padding: 14px 12px;
+        gap: 12px;
+      }
+
+      .message {
+        max-width: 100%;
+        padding: 13px 14px;
+        border-radius: 14px;
+        font-size: 14px;
+      }
+
+      .lang-row {
+        gap: 8px;
+      }
+
+      .lang-btn-card {
+        min-height: 44px;
+        padding: 11px 8px;
+        font-size: 14px;
+      }
+
+      .btn-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+        margin-top: 12px;
+      }
+
+      .search-card {
+        min-width: 0;
+        padding: 13px 14px;
+      }
+
+      .card-left {
+        gap: 10px;
+      }
+
+      .card-icon {
+        font-size: 23px;
+      }
+
+      .card-title {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+
+      .active-badge {
+        font-size: 10px;
+        margin-left: 4px;
+        padding: 2px 6px;
+      }
+
+      .file-card-btn {
+        min-width: 0;
+        gap: 8px;
+        padding: 11px;
+      }
+
+      .file-info-group {
+        gap: 9px;
+      }
+
+      .pdf-badge {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+      }
+
+      .file-name-title {
+        font-size: 13px;
+      }
+
+      .file-segments-pill {
+        font-size: 11px;
+      }
+
+      .open-action-tag {
+        flex: 0 0 auto;
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+
+      .nav-actions {
+        gap: 8px;
+      }
+
+      .nav-btn {
+        min-height: 44px;
+        padding: 11px 10px;
+        font-size: 13px;
+      }
+
+      .input-bar {
+        gap: 8px;
+        padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+      }
+
+      .input-icon {
+        left: 14px;
+      }
+
+      .input-bar input {
+        min-height: 48px;
+        padding: 12px 14px 12px 42px;
+        font-size: 16px;
+      }
+
+      .send-btn {
+        min-height: 48px;
+        padding: 0 15px;
+        font-size: 14px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .chat-header {
+        padding-right: 10px;
+        padding-left: 10px;
+      }
+
+      .header-actions {
+        gap: 6px;
+      }
+
+      .meta-pill,
+      .badge-files,
+      .header-actions button {
+        padding-right: 7px;
+        padding-left: 7px;
+        font-size: 11px;
+      }
+
+      .chat-area {
+        padding-right: 9px;
+        padding-left: 9px;
+      }
+
+      .input-bar {
+        padding-right: 9px;
+        padding-left: 9px;
+      }
+
+      .send-btn {
+        padding-right: 12px;
+        padding-left: 12px;
+      }
+    }
+
+    @media (max-height: 560px) and (min-width: 641px) {
+      body {
+        align-items: stretch;
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+
+      .app-container {
+        height: calc(100vh - 16px);
+        height: calc(100dvh - 16px);
+      }
+
+      .chat-header {
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+
+      .chat-area {
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+
+      .input-bar {
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+    }
+
+    @media (hover: none) {
+      .search-card:hover,
+      .file-card-btn:hover,
+      .nav-btn:hover,
+      .lang-btn-card:hover,
+      .send-btn:hover {
+        transform: none;
+        box-shadow: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
