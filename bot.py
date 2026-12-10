@@ -127,13 +127,6 @@ def parse_filename(fn: str) -> Dict[str, Any]:
 
 def get_drive_service():
     api_key = os.environ.get("GOOGLE_DRIVE_API_KEY")
-    if not api_key and os.path.exists(CONFIG_FILE):
-        try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            api_key = cfg.get("google_drive_api_key")
-        except Exception:
-            pass
     if api_key:
         try:
             return build("drive", "v3", developerKey=api_key)
@@ -153,15 +146,7 @@ def get_drive_service():
     return None
 
 def get_drive_folder_id() -> str:
-    folder_id = os.environ.get("GOOGLE_DRIVE_FOLDER_ID")
-    if not folder_id and os.path.exists(CONFIG_FILE):
-        try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            folder_id = cfg.get("google_drive_folder_id")
-        except Exception:
-            pass
-    return folder_id or ""
+    return os.environ.get("GOOGLE_DRIVE_FOLDER_ID", "")
 
 DRIVE_CACHE = {"files": []}
 
@@ -247,6 +232,9 @@ async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     data = query.data
     lang = data.replace("lang_", "")
+    if lang not in MESSAGES:
+        await query.answer("Invalid selection", show_alert=True)
+        return
     user_id = query.from_user.id
     set_user_lang(user_id, lang)
     
@@ -325,7 +313,14 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang: st
 
 async def option_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    opt_idx = int(query.data.replace("selopt_", ""))
+    try:
+        opt_idx = int(query.data.removeprefix("selopt_"))
+    except (TypeError, ValueError):
+        await query.answer("Invalid selection", show_alert=True)
+        return
+    if not 0 <= opt_idx < len(SEARCH_OPTIONS):
+        await query.answer("Invalid selection", show_alert=True)
+        return
     user_id = query.from_user.id
     lang = get_user_lang(user_id) or "en"
 
@@ -437,7 +432,6 @@ async def send_paginated_results(target_message, context: ContextTypes.DEFAULT_T
 
 async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    await query.answer()
     data = query.data
     user_id = query.from_user.id
     lang = get_user_lang(user_id)
@@ -445,11 +439,17 @@ async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if data == "page_prev":
         context.user_data["page"] = max(0, context.user_data.get("page", 0) - 1)
     elif data == "page_next":
-        context.user_data["page"] = context.user_data.get("page", 0) + 1
+        max_page = max(0, (len(context.user_data.get("search_results", [])) - 1) // PAGE_SIZE)
+        context.user_data["page"] = min(max_page, context.user_data.get("page", 0) + 1)
     elif data == "show_menu":
+        await query.answer()
         await show_menu(update, context, lang)
         return
+    else:
+        await query.answer("Invalid selection", show_alert=True)
+        return
 
+    await query.answer()
     await send_paginated_results(query.message, context, lang)
 
 def _get_file_icon(filename: str) -> str:
@@ -463,9 +463,17 @@ def _get_file_icon(filename: str) -> str:
 
 async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    filename = query.data.removeprefix("getfile_")
+    allowed_names = {f.get("raw") for f in context.user_data.get("search_results", [])}
+    if not filename or filename not in allowed_names or os.path.basename(filename) != filename:
+        await query.answer("Invalid file selection", show_alert=True)
+        return
     await query.answer()
-    filename = query.data.replace("getfile_", "")
-    filepath = os.path.join(STORAGE_DIR, filename)
+    storage_root = os.path.realpath(STORAGE_DIR)
+    filepath = os.path.realpath(os.path.join(storage_root, filename))
+    if os.path.commonpath([storage_root, filepath]) != storage_root:
+        await query.message.reply_text("Not available file")
+        return
     icon = _get_file_icon(filename)
 
     if os.path.exists(filepath):
@@ -522,23 +530,11 @@ async def start_web_server(port: int):
     logger.info(f"Health server running on port {port}")
 
 async def run_bot_and_server():
-    # Load token from Environment Variable or config.json
-    token = (
-        os.environ.get("TELEGRAM_BOT_TOKEN")
-        or os.environ.get("BOT_TOKEN")
-        or os.environ.get("TELEGRAM_TOKEN")
-        or os.environ.get("TOKEN")
-    )
-    if not token and os.path.exists(CONFIG_FILE):
-        try:
-            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            token = cfg.get("telegram_bot_token")
-        except Exception:
-            pass
+    # Secrets must be provided through the deployment environment.
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
 
     if not token or token == "YOUR_TELEGRAM_BOT_TOKEN_HERE":
-        logger.error("TELEGRAM_BOT_TOKEN is missing! Set it in config.json or Environment Variables.")
+        logger.error("TELEGRAM_BOT_TOKEN is missing; configure it as an environment variable.")
         # Start only web server so cloud container won't crash
         port = int(os.environ.get("PORT", 8080))
         await start_web_server(port)

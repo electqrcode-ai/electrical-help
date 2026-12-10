@@ -1,0 +1,22 @@
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+credentials.json
+*-service-account*.json
+service-account*.json
+*.pem
+*.key
+
+# Runtime user data and local Python artifacts
+user_profiles.json
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

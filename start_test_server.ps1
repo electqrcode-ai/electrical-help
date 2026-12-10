@@ -30,18 +30,15 @@ try {
                 $response.ContentLength64 = $content.Length
                 $response.OutputStream.Write($content, 0, $content.Length)
             }
-            elseif ($rawPath -eq "/api/files") {
+            elseif ($rawPath -eq "/api/files" -and $request.HttpMethod -eq "GET") {
                 $storageDir = Join-Path $baseDir "storage_files"
                 $fileList = @()
                 if (Test-Path $storageDir) {
-                    $fileList = Get-ChildItem -Path $storageDir -File | Select-Object -ExpandProperty Name
+                    $fileList = Get-ChildItem -Path $storageDir -File | Where-Object {
+                        $_.Extension.ToLowerInvariant() -in @(".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4")
+                    } | Select-Object -ExpandProperty Name
                 }
-                $cfgPath = Join-Path $baseDir "config.json"
-                $cfgJson = $null
-                if (Test-Path $cfgPath) {
-                    $cfgJson = Get-Content -Raw $cfgPath | ConvertFrom-Json
-                }
-                $payloadObj = @{ files = $fileList; config = $cfgJson }
+                $payloadObj = @{ files = $fileList }
                 $jsonStr = $payloadObj | ConvertTo-Json -Depth 6
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($jsonStr)
                 $response.ContentType = "application/json; charset=utf-8"
@@ -51,48 +48,28 @@ try {
             elseif ($rawPath.StartsWith("/storage_files/")) {
                 $encodedName = $rawPath.Substring(15)
                 $fileName = [System.Uri]::UnescapeDataString($encodedName)
-                $filePath = Join-Path (Join-Path $baseDir "storage_files") $fileName
-                if (Test-Path $filePath) {
+                $storageDir = [System.IO.Path]::GetFullPath((Join-Path $baseDir "storage_files"))
+                $filePath = [System.IO.Path]::GetFullPath((Join-Path $storageDir $fileName))
+                $allowedExtensions = @(".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4")
+                $storagePrefix = $storageDir.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+                $insideStorage = $filePath.StartsWith($storagePrefix, [System.StringComparison]::OrdinalIgnoreCase)
+                if ($insideStorage -and [System.IO.Path]::GetExtension($filePath).ToLowerInvariant() -in $allowedExtensions -and (Test-Path -LiteralPath $filePath -PathType Leaf)) {
                     $bytes = [System.IO.File]::ReadAllBytes($filePath)
                     $ext = [System.IO.Path]::GetExtension($filePath).ToLower()
-                    if ($ext -eq ".pdf") {
-                        $response.ContentType = "application/pdf"
-                    } else {
-                        $response.ContentType = "text/plain; charset=utf-8"
+                    $contentTypes = @{
+                        ".pdf" = "application/pdf"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".jpeg" = "image/jpeg"
+                        ".doc" = "application/msword"; ".docx" = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        ".xls" = "application/vnd.ms-excel"; ".xlsx" = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        ".txt" = "text/plain; charset=utf-8"; ".mp4" = "video/mp4"
                     }
+                    $response.ContentType = $contentTypes[$ext]
+                    $response.AddHeader("X-Content-Type-Options", "nosniff")
                     $response.AddHeader("Content-Disposition", "inline; filename=`"$fileName`"")
                     $response.ContentLength64 = $bytes.Length
                     $response.OutputStream.Write($bytes, 0, $bytes.Length)
                 } else {
                     $response.StatusCode = 404
                 }
-            }
-            elseif ($rawPath -eq "/api/config" -and $request.HttpMethod -eq "POST") {
-                $reader = New-Object System.IO.StreamReader($request.InputStream, $request.ContentEncoding)
-                $body = $reader.ReadToEnd()
-                $newOpt = $body | ConvertFrom-Json
-                $cfgPath = Join-Path $baseDir "config.json"
-                if (Test-Path $cfgPath) {
-                    $cfg = Get-Content -Raw $cfgPath | ConvertFrom-Json
-                    if ($newOpt.level -and $newOpt.code -and $newOpt.name) {
-                        $lvl = $newOpt.level
-                        $code = $newOpt.code
-                        $name = $newOpt.name
-                        if (-not $cfg.levels.$lvl) {
-                            $cfg.levels | Add-Member -MemberType NoteProperty -Name $lvl -Value ([pscustomobject]@{ name = $lvl; options = [pscustomobject]@{} })
-                        }
-                        if (-not $cfg.levels.$lvl.options.$code) {
-                            $cfg.levels.$lvl.options | Add-Member -MemberType NoteProperty -Name $code -Value $name -Force
-                        } else {
-                            $cfg.levels.$lvl.options.$code = $name
-                        }
-                        $cfg | ConvertTo-Json -Depth 6 | Set-Content -Path $cfgPath -Encoding UTF8
-                    }
-                }
-                $resBytes = [System.Text.Encoding]::UTF8.GetBytes('{"success":true}')
-                $response.ContentType = "application/json"
-                $response.ContentLength64 = $resBytes.Length
-                $response.OutputStream.Write($resBytes, 0, $resBytes.Length)
             }
             else {
                 $response.StatusCode = 404

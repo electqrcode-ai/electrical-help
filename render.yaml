@@ -11,5 +11,7 @@ services:
         sync: false
       - key: GOOGLE_DRIVE_FOLDER_ID
         sync: false
+      - key: GOOGLE_DRIVE_API_KEY
+        sync: false
       - key: PORT
         value: 10000

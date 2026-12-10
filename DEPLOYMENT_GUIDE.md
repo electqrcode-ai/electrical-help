@@ -1,4 +1,4 @@
-# E&I Helpline - 24/7 Cloud Deployment Guide (100% Free)
+﻿# E&I Helpline - 24/7 Cloud Deployment Guide (100% Free)
 
 આ ગાઈડ મુજબ તમે તમારા ટેલિગ્રામ ચેટબોટને Render અથવા Railway પર 24/7 કાયમ માટે ફ્રીમાં ચલાવી શકો છો.
 
@@ -33,6 +33,7 @@
 5. **Environment Variables** ટેબમાં નીચેના ૨ વેરીએબલ્સ ઉમેરો:
    - `TELEGRAM_BOT_TOKEN` = તમારા BotFather નું ટોકન
    - `GOOGLE_DRIVE_FOLDER_ID` = તમારા Google Drive ફોલ્ડરની ID
+   - `GOOGLE_DRIVE_API_KEY` = Google Cloud Consoleમાં બનાવેલી અને ફક્ત Google Drive API માટે મર્યાદિત key
 6. **Deploy Web Service** પર ક્લિક કરો. ૨ મિનિટમાં બોટ લાઈવ થઈ જશે!
 7. Render તમને એક ફ્રી URL આપશે (જેમ કે `https://ei-helpline-bot.onrender.com`).
 
