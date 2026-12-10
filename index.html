@@ -561,14 +561,14 @@
       <div class="bot-avatar-orb">✨</div>
       <div class="bot-details">
         <h3>E&I Helpline <span class="corp-tag">Enterprise AI</span></h3>
-        <p><span style="color:#10b981;">● Active</span> &bull; Local Storage Folder Preview</p>
+        <p><span id="sourceStatusDot" style="color:#fbbf24;">●</span> <span id="sourceStatusText">Connecting to Google Drive…</span></p>
       </div>
     </div>
     <div class="header-actions">
       <div class="meta-pill">🌐 <strong id="lblProfileLang">English</strong></div>
       <div class="badge-files" id="headerFilesLabel">📁 Available Files: <strong id="totalFileCount">0</strong></div>
-      <button class="refresh-btn" id="refreshBtnEl" onclick="reloadLocalFiles()" title="Re-scan storage_files">🔄 Refresh</button>
-      <label class="refresh-btn" title="Select local storage_files folder" style="cursor:pointer; display:inline-flex; align-items:center;">📂 Folder<input type="file" webkitdirectory multiple onchange="handleFolderPick(event)" style="display:none;" /></label>
+      <button class="refresh-btn" id="folderBtnEl" onclick="handleFolderButtonClick()">📂 Folder</button>
+      <input id="folderInput" type="file" webkitdirectory multiple onchange="handleFolderPick(event)" style="display:none;" />
       <button class="refresh-btn" id="clearBtnEl" onclick="resetChat()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;" title="Clear Chat / Reset">🗑️ Clear</button>
     </div>
   </div>
@@ -615,8 +615,14 @@ const i18n = {
     backBtn: "🔄 અન્ય સર્ચ ઓપ્શન પસંદ કરો",
     noMatch: (txt, optName) => `Not available file`,
     headerFiles: "📁 ઉપલબ્ધ ફાઇલો:",
-    refreshBtn: "🔄 રીફ્રેશ",
-    refreshTitle: "storage_files ફરી સ્કેન કરો",
+    sourceLoading: "Google Drive સાથે જોડાઈ રહ્યું છે…",
+    sourceDrive: (count) => `Google Drive • ${count} ફાઇલો`,
+    sourceFolder: (count) => `લોકલ ફોલ્ડર પ્રીવ્યૂ • ${count} ફાઇલો`,
+    sourceLocal: (count) => `લોકલ સ્ટોરેજ • ${count} ફાઇલો`,
+    sourceSample: "નમૂના ફાઇલો • લોકલ પ્રીવ્યૂ",
+    sourceError: "Google Drive ઉપલબ્ધ નથી",
+    folderBtn: "📂 ફોલ્ડર",
+    backToDriveBtn: "☁️ Drive પર પાછા",
     storageUpdate: (count) => `🔄 <strong>સ્ટોરેજ અપડેટ:</strong> કુલ ${count} ઉપલબ્ધ ફાઇલો સક્રિય છે.`,
     cardSubText: "ક્લિક કરીને પસંદ કરો",
     openFileTag: "ઓપન કરો",
@@ -635,8 +641,14 @@ const i18n = {
     backBtn: "🔄 अन्य सर्च विकल्प चुनें",
     noMatch: (txt, optName) => `Not available file`,
     headerFiles: "📁 उपलब्ध फाइलें:",
-    refreshBtn: "🔄 रीफ्रेश",
-    refreshTitle: "storage_files फिर से स्कैन करें",
+    sourceLoading: "Google Drive से कनेक्ट हो रहा है…",
+    sourceDrive: (count) => `Google Drive • ${count} फाइलें`,
+    sourceFolder: (count) => `लोकल फोल्डर प्रीव्यू • ${count} फाइलें`,
+    sourceLocal: (count) => `लोकल स्टोरेज • ${count} फाइलें`,
+    sourceSample: "नमूना फाइलें • लोकल प्रीव्यू",
+    sourceError: "Google Drive उपलब्ध नहीं है",
+    folderBtn: "📂 फोल्डर",
+    backToDriveBtn: "☁️ Drive पर वापस जाएँ",
     storageUpdate: (count) => `🔄 <strong>स्टोरेज अपडेट:</strong> कुल ${count} उपलब्ध फाइलें सक्रिय हैं।`,
     cardSubText: "क्लिक करके चुनें",
     openFileTag: "ओपन करें",
@@ -655,8 +667,14 @@ const i18n = {
     backBtn: "🔄 Select Another Option",
     noMatch: (txt, optName) => `Not available file`,
     headerFiles: "📁 Available Files:",
-    refreshBtn: "🔄 Refresh",
-    refreshTitle: "Re-scan storage_files",
+    sourceLoading: "Connecting to Google Drive…",
+    sourceDrive: (count) => `Google Drive • ${count} files`,
+    sourceFolder: (count) => `Local Folder Preview • ${count} files`,
+    sourceLocal: (count) => `Local Storage • ${count} files`,
+    sourceSample: "Sample Files • Local Preview",
+    sourceError: "Google Drive is unavailable",
+    folderBtn: "📂 Folder",
+    backToDriveBtn: "☁️ Back to Drive",
     storageUpdate: (count) => `🔄 <strong>Storage Updated:</strong> ${count} available files active.`,
     cardSubText: "Click to select",
     openFileTag: "Open",
@@ -681,6 +699,7 @@ let rawFiles = [
   { name: "ab_cd_ef_gh_ij_kl.pdf", webLink: "" },
   { name: "test1_test2_sample3_test4_test5_test6.pdf", webLink: "" }
 ];
+let fileSource = window.location.protocol === 'file:' ? 'sample' : 'loading';
 
 // Active State
 let selectedFilter = null;
@@ -710,11 +729,19 @@ function updateHeader() {
   document.getElementById('btnSend').querySelector('span').innerText = t.btnSend;
   document.getElementById('userInput').placeholder = t.defaultPlaceholder;
   document.getElementById('headerFilesLabel').innerHTML = `${t.headerFiles} <strong id="totalFileCount">${getAvailableFiles().length}</strong>`;
-  const refreshEl = document.getElementById('refreshBtnEl');
-  if (refreshEl) {
-    refreshEl.innerText = t.refreshBtn;
-    refreshEl.title = t.refreshTitle;
-  }
+  const sourceCount = getAvailableFiles().length;
+  const sourceLabels = {
+    loading: [t.sourceLoading, '#fbbf24'],
+    drive: [t.sourceDrive(sourceCount), '#10b981'],
+    folder: [t.sourceFolder(sourceCount), '#818cf8'],
+    local: [t.sourceLocal(sourceCount), '#10b981'],
+    sample: [t.sourceSample, '#94a3b8'],
+    error: [t.sourceError, '#ef4444']
+  };
+  const [sourceText, sourceColor] = sourceLabels[fileSource] || sourceLabels.error;
+  document.getElementById('sourceStatusText').textContent = sourceText;
+  document.getElementById('sourceStatusDot').style.color = sourceColor;
+  document.getElementById('folderBtnEl').textContent = fileSource === 'folder' ? t.backToDriveBtn : t.folderBtn;
   const clearEl = document.getElementById('clearBtnEl');
   if (clearEl) {
     clearEl.innerText = t.clearBtn;
@@ -726,20 +753,36 @@ let pickedFolderFiles = null;
 function handleFolderPick(event) {
   const files = Array.from(event.target.files || []);
   if (files.length > 0) {
+    if (pickedFolderFiles) pickedFolderFiles.forEach(file => URL.revokeObjectURL(file.webLink));
     pickedFolderFiles = files.map(f => ({
       name: f.name,
       webLink: URL.createObjectURL(f)
     }));
     rawFiles = pickedFolderFiles;
+    fileSource = 'folder';
     updateHeader();
-    addBotMessage(`📂 <strong>Local folder loaded:</strong> ${rawFiles.length} files ready to search.`);
+    addBotMessage(`📂 <strong>${i18n[userProfile.lang].sourceFolder(rawFiles.length)}</strong>`);
   }
+  event.target.value = '';
+}
+
+async function handleFolderButtonClick() {
+  if (fileSource === 'folder' && pickedFolderFiles) {
+    pickedFolderFiles.forEach(file => URL.revokeObjectURL(file.webLink));
+    pickedFolderFiles = null;
+    fileSource = 'loading';
+    updateHeader();
+    await reloadLocalFiles();
+    return;
+  }
+  document.getElementById('folderInput').click();
 }
 
 async function reloadLocalFiles() {
   // 1. If user picked local folder manually in browser (works on file:// too)
   if (pickedFolderFiles && pickedFolderFiles.length > 0) {
     rawFiles = pickedFolderFiles;
+    fileSource = 'folder';
     updateHeader();
     return;
   }
@@ -754,10 +797,16 @@ async function reloadLocalFiles() {
       ? ({ name: file, webLink: "" })
       : ({ name: file.name, webLink: file.webLink || "" })
     ).filter(file => typeof file.name === "string" && file.name.length > 0);
+    fileSource = data.source === 'drive'
+      ? 'drive'
+      : (data.source === 'local' ? 'local' : (data.files.some(file => typeof file !== 'string') ? 'drive' : 'local'));
   } catch (e) {
     console.warn("Could not load the Google Drive file list:", e);
     if (window.location.protocol !== 'file:') {
       rawFiles = [];
+      fileSource = 'error';
+    } else {
+      fileSource = 'sample';
     }
   }
   updateHeader();

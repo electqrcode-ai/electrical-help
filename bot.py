@@ -537,7 +537,7 @@ async def browser_drive_files(request):
     except Exception as e:
         logger.warning("Browser Drive list unavailable (%s)", type(e).__name__)
         return web.json_response(
-            {"error": "Drive file list is temporarily unavailable", "files": []},
+            {"error": "Drive file list is temporarily unavailable", "files": [], "source": "error"},
             status=503,
             headers={"Cache-Control": "no-store"},
         )
@@ -551,7 +551,7 @@ async def browser_drive_files(request):
         files.append({"name": item["raw"], "webLink": link})
 
     return web.json_response(
-        {"files": files},
+        {"files": files, "source": "drive"},
         headers={"Cache-Control": "no-store"},
     )
 

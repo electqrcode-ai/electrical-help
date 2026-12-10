@@ -38,7 +38,7 @@ try {
                         $_.Extension.ToLowerInvariant() -in @(".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4")
                     } | Select-Object -ExpandProperty Name
                 }
-                $payloadObj = @{ files = $fileList }
+                $payloadObj = @{ files = $fileList; source = "local" }
                 $jsonStr = $payloadObj | ConvertTo-Json -Depth 6
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($jsonStr)
                 $response.ContentType = "application/json; charset=utf-8"
