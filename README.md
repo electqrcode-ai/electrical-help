@@ -34,11 +34,11 @@
 - `/health` service health check માટે છે.
 - Telegram bot એ જ serviceમાં polling કરે છે.
 
-Renderમાં આ GitHub repositoryનો `main` branch connect કરો અને environment variables `TELEGRAM_BOT_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`, તથા `GOOGLE_DRIVE_API_KEY` સેટ રાખો. `render.yaml`માં `autoDeploy: true` હોવાથી `main` પર push થયેલા નવા commits deploy શરૂ કરે છે. Browserમાં ફાઇલ ખોલવા માટે Drive folder/file permissions viewer access આપે તેવી હોવી જોઈએ.
+Renderમાં આ GitHub repositoryનો `main` branch connect કરો અને environment variables `TELEGRAM_BOT_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_DRIVE_API_KEY`, `APP_PASSWORD`, તથા `TELEGRAM_ADMIN_IDS` સેટ રાખો. `TELEGRAM_ADMIN_IDS`માં Telegramના admin user ID comma-separated આપો. `APP_PASSWORD` પ્રથમ deployment માટેનો shared પાસવર્ડ છે; Telegramમાં બદલી દીધા પછી નવો પાસવર્ડ `security_state.json`માં રહેશે. Renderમાં redeploy પછી પણ આ ફાઇલ જળવાઈ રહે તે માટે persistent disk જોડો અને `SECURITY_FILE`ને તે diskના mount path પર મૂકો, અથવા redeploy પછી નવીનતમ પાસવર્ડ ફરી `APP_PASSWORD`માં સેટ કરો. `render.yaml`માં `autoDeploy: true` હોવાથી `main` પર push થયેલા નવા commits deploy શરૂ કરે છે. Browserમાં ફાઇલ ખોલવા માટે Drive folder/file permissions viewer access આપે તેવી હોવી જોઈએ.
 
 ---
 
-એડમિન મોડ હાલમાં સક્રિય નથી. કોઈ પાસકોડ કે API key દસ્તાવેજોમાં ન રાખો.
+Website અને Telegram search ખોલતાં shared પાસવર્ડ માંગે છે. Admin Telegramમાં `/changepassword`થી પાસવર્ડ બદલી શકે છે. પહેલાં `/setuprecovery` ચલાવી બે security questions અને answers ગોઠવો; પાસવર્ડ ભૂલી જાય તો `/forgotpassword`થી જવાબો આપીને નવો પાસવર્ડ ગોઠવી શકાય છે. સુરક્ષા માટે `TELEGRAM_ADMIN_IDS`માં માત્ર વિશ્વસનીય admin IDs રાખો. કોઈ પાસકોડ કે API key દસ્તાવેજોમાં ન રાખો.
 
 ---
 

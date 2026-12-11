@@ -18,6 +18,7 @@ import logging
 import asyncio
 import hmac
 import re
+import hashlib
 from typing import Dict, List, Any
 from aiohttp import web
 
@@ -47,6 +48,7 @@ logger = logging.getLogger(__name__)
 # Paths & Settings
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROFILES_FILE = os.path.join(BASE_DIR, "user_profiles.json")
+SECURITY_FILE = os.environ.get("SECURITY_FILE") or os.path.join(BASE_DIR, "security_state.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 STORAGE_DIR = os.path.join(BASE_DIR, "storage_files")
 PAGE_SIZE = 2
@@ -238,13 +240,65 @@ def get_all_available_files() -> List[Dict[str, Any]]:
     return [f for f in parsed if not f["is_unavailable"]]
 
 # Command & Callback Handlers
+def _password_record(password: str) -> Dict[str, str]:
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 240000)
+    return {"salt": salt.hex(), "hash": digest.hex()}
+
+def _check_record(password: str, record: Dict[str, str]) -> bool:
+    try:
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(record["salt"]), 240000).hex()
+        return hmac.compare_digest(digest, record["hash"])
+    except (KeyError, ValueError, TypeError):
+        return False
+
+def _security_state() -> Dict[str, Any]:
+    try:
+        with open(SECURITY_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        initial = os.environ.get("APP_PASSWORD", "")
+        state = {"password": _password_record(initial) if initial else None, "recovery": []}
+        if state["password"]:
+            _save_security_state(state)
+        return state
+
+def _save_security_state(state: Dict[str, Any]):
+    temp_path = SECURITY_FILE + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as f:
+        json.dump(state, f)
+    os.replace(temp_path, SECURITY_FILE)
+
+def _current_password_ok(password: str) -> bool:
+    record = _security_state().get("password")
+    return bool(record and _check_record(password, record))
+
+def _admin_ids() -> set:
+    return {value.strip() for value in os.environ.get("TELEGRAM_ADMIN_IDS", "").split(",") if value.strip().isdigit()}
+
+def _is_admin(user_id: int) -> bool:
+    return str(user_id) in _admin_ids()
+
+async def require_telegram_password(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
+    if context.user_data.get("password_ok"):
+        return True
+    context.user_data["password_ok"] = False
+    context.user_data["security_flow"] = "login"
+    await update.effective_message.reply_text("Please enter the helpline password to continue. Use /forgotpassword if you are an admin and forgot it.")
+    return False
+
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id if update.effective_user else 0
+    if not await require_telegram_password(update, context):
+        return
     lang = get_user_lang(user_id) or "en"
     await show_menu(update, context, lang)
 
 async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    if not context.user_data.get("password_ok"):
+        await query.answer("Enter the password first", show_alert=True)
+        return
     data = query.data
     lang = data.replace("lang_", "")
     if lang not in MESSAGES:
@@ -328,6 +382,9 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang: st
 
 async def option_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    if not context.user_data.get("password_ok"):
+        await query.answer("Enter the password first", show_alert=True)
+        return
     try:
         opt_idx = int(query.data.removeprefix("selopt_"))
     except (TypeError, ValueError):
@@ -372,6 +429,97 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang = get_user_lang(user_id)
     t = MESSAGES[lang]
     lower_text = text.lower()
+
+    if lower_text == "/forgotpassword":
+        if not _is_admin(user_id):
+            await update.message.reply_text("This recovery command is available to configured admins only.")
+            return
+        questions = _security_state().get("recovery", [])
+        if len(questions) != 2:
+            await update.message.reply_text("Recovery is not configured. Ask a signed-in admin to use /setuprecovery.")
+            return
+        context.user_data.clear()
+        context.user_data["security_flow"] = "recover_1"
+        await update.message.reply_text(f"Recovery question 1/2: {questions[0]['question']}")
+        return
+
+    if lower_text == "/changepassword":
+        if not _is_admin(user_id):
+            await update.message.reply_text("This command is available to configured admins only.")
+            return
+        if not context.user_data.get("password_ok"):
+            context.user_data["security_flow"] = "change_old"
+            await update.message.reply_text("Enter the current password.")
+        else:
+            context.user_data["security_flow"] = "change_new"
+            await update.message.reply_text("Enter the new password (at least 10 characters).")
+        return
+
+    if lower_text == "/setuprecovery":
+        if not _is_admin(user_id):
+            await update.message.reply_text("This command is available to configured admins only.")
+            return
+        if not context.user_data.get("password_ok"):
+            context.user_data["security_flow"] = "setup_old"
+            await update.message.reply_text("Enter the current password to configure recovery.")
+        else:
+            context.user_data["security_flow"] = "setup_q1"
+            await update.message.reply_text("Send your first recovery question, then its answer when prompted.")
+        return
+
+    flow = context.user_data.get("security_flow")
+    if flow in {"login", "change_old", "change_new", "setup_old", "setup_q1", "setup_a1", "setup_q2", "setup_a2", "recover_1", "recover_2", "recover_new"}:
+        if flow in {"login", "change_old", "setup_old"}:
+            if not _current_password_ok(text):
+                context.user_data["security_flow"] = "login"
+                await update.message.reply_text("Incorrect password. Please try again.")
+                return
+            if flow == "login":
+                context.user_data["password_ok"] = True
+                context.user_data.pop("security_flow", None)
+                await update.message.reply_text("Password accepted.")
+                await show_menu(update, context, lang)
+            elif flow == "change_old":
+                context.user_data["security_flow"] = "change_new"
+                await update.message.reply_text("Enter the new password (at least 10 characters).")
+            else:
+                context.user_data["security_flow"] = "setup_q1"
+                await update.message.reply_text("Send your first recovery question.")
+            return
+        if flow in {"change_new", "recover_new"}:
+            if len(text) < 10:
+                await update.message.reply_text("Use at least 10 characters. Try another password.")
+                return
+            state = _security_state()
+            state["password"] = _password_record(text)
+            _save_security_state(state)
+            context.user_data["password_ok"] = True
+            context.user_data.pop("security_flow", None)
+            await update.message.reply_text("Password updated. Website sessions have been signed out.")
+            return
+        state = _security_state()
+        recovery = state.setdefault("recovery", [])
+        if flow == "setup_q1":
+            context.user_data["recovery_q1"] = text[:200]; context.user_data["security_flow"] = "setup_a1"; await update.message.reply_text("Answer for question 1:"); return
+        if flow == "setup_a1":
+            context.user_data["recovery_a1"] = _password_record(text.strip().casefold()); context.user_data["security_flow"] = "setup_q2"; await update.message.reply_text("Send your second recovery question."); return
+        if flow == "setup_q2":
+            context.user_data["recovery_q2"] = text[:200]; context.user_data["security_flow"] = "setup_a2"; await update.message.reply_text("Answer for question 2:"); return
+        if flow == "setup_a2":
+            state["recovery"] = [{"question": context.user_data.pop("recovery_q1"), "answer": context.user_data.pop("recovery_a1")}, {"question": context.user_data.pop("recovery_q2"), "answer": _password_record(text.strip().casefold())}]
+            _save_security_state(state); context.user_data.pop("security_flow", None); await update.message.reply_text("Recovery questions saved."); return
+        if flow in {"recover_1", "recover_2"}:
+            index = 0 if flow == "recover_1" else 1
+            if not _check_record(text.strip().casefold(), recovery[index]["answer"]):
+                context.user_data.pop("security_flow", None); await update.message.reply_text("Recovery answer did not match. Start again with /forgotpassword."); return
+            if index == 0:
+                context.user_data["security_flow"] = "recover_2"; await update.message.reply_text(f"Recovery question 2/2: {recovery[1]['question']}")
+            else:
+                context.user_data["security_flow"] = "recover_new"; await update.message.reply_text("Answers accepted. Enter the new password (at least 10 characters).")
+            return
+
+    if not await require_telegram_password(update, context):
+        return
 
     if lower_text in ["/reset", "reset", "/clear", "clear"]:
         profiles = load_profiles()
@@ -447,6 +595,9 @@ async def send_paginated_results(target_message, context: ContextTypes.DEFAULT_T
 
 async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    if not context.user_data.get("password_ok"):
+        await query.answer("Enter the password first", show_alert=True)
+        return
     data = query.data
     user_id = query.from_user.id
     lang = get_user_lang(user_id)
@@ -478,6 +629,9 @@ def _get_file_icon(filename: str) -> str:
 
 async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    if not context.user_data.get("password_ok"):
+        await query.answer("Enter the password first", show_alert=True)
+        return
     filename = query.data.removeprefix("getfile_")
     allowed_names = {f.get("raw") for f in context.user_data.get("search_results", [])}
     if not filename or filename not in allowed_names or os.path.basename(filename) != filename:
@@ -535,12 +689,16 @@ async def health_check(request):
     })
 
 async def browser_home(request):
+    if not _valid_site_cookie(request):
+        return web.Response(text=_login_page(), content_type="text/html", headers={"Cache-Control": "no-store"})
     return web.FileResponse(
         os.path.join(BASE_DIR, "index.html"),
         headers={"Cache-Control": "no-cache"},
     )
 
 async def browser_drive_files(request):
+    if not _valid_site_cookie(request):
+        raise web.HTTPUnauthorized()
     try:
         drive_files = await asyncio.to_thread(fetch_drive_files, True)
     except Exception as e:
@@ -563,6 +721,38 @@ async def browser_drive_files(request):
         {"files": files, "source": "drive"},
         headers={"Cache-Control": "no-store"},
     )
+
+def _site_cookie_signature(issued: str, record: Dict[str, str]) -> str:
+    key = hashlib.sha256((record.get("salt", "") + record.get("hash", "")).encode()).digest()
+    return hmac.new(key, issued.encode(), hashlib.sha256).hexdigest()
+
+def _valid_site_cookie(request) -> bool:
+    record = _security_state().get("password")
+    if not record:
+        return False
+    try:
+        issued, signature = request.cookies.get("site_access", "").split(".", 1)
+        timestamp = int(issued)
+        return 0 <= timestamp and abs(int(__import__("time").time()) - timestamp) <= 43200 and hmac.compare_digest(signature, _site_cookie_signature(issued, record))
+    except (ValueError, TypeError):
+        return False
+
+def _login_page():
+    return """<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><title>E&I Helpline Login</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f172a;color:#e2e8f0;font:16px Arial}.box{width:min(360px,calc(100% - 48px));padding:28px;border:1px solid #334155;border-radius:18px;background:#172033;box-shadow:0 20px 60px #0008}h1{font-size:22px}input,button{box-sizing:border-box;width:100%;padding:13px;border-radius:10px;margin-top:12px}input{background:#0f172a;color:white;border:1px solid #475569}button{background:#0ea5e9;color:#00111a;border:0;font-weight:bold;cursor:pointer}#error{color:#fca5a5;min-height:20px}</style></head><body><form class='box' method='post' action='/api/login'><h1>🔒 E&amp;I Helpline</h1><p>Enter the shared password to continue.</p><input name='password' type='password' autocomplete='current-password' required autofocus><button>Unlock</button><p id='error'></p></form></body></html>"""
+
+async def browser_login(request):
+    data = await request.post()
+    password = data.get("password", "")
+    record = _security_state().get("password")
+    if not record:
+        return web.Response(text="Website password is not configured. Set APP_PASSWORD in the service environment.", status=503)
+    if not _check_record(password, record):
+        return web.Response(text=_login_page().replace("<p id='error'></p>", "<p id='error'>Incorrect password</p>"), status=401, content_type="text/html", headers={"Cache-Control": "no-store"})
+    issued = str(int(__import__("time").time()))
+    response = web.HTTPSeeOther(location="/")
+    response.set_cookie("site_access", issued + "." + _site_cookie_signature(issued, record),
+                        httponly=True, secure=request.secure or bool(os.environ.get("RENDER")), samesite="Strict", max_age=43200, path="/")
+    return response
 
 async def telegram_webhook(request):
     expected_secret = request.app["telegram_webhook_secret"]
@@ -588,6 +778,7 @@ async def start_web_server(port: int, telegram_app=None, webhook_secret=None):
     app.router.add_get("/", browser_home)
     app.router.add_get("/index.html", browser_home)
     app.router.add_get("/api/files", browser_drive_files)
+    app.router.add_post("/api/login", browser_login)
     app.router.add_get("/health", health_check)
     runner = web.AppRunner(app)
     await runner.setup()
@@ -625,7 +816,7 @@ async def run_bot_and_server():
     tg_app.add_handler(CallbackQueryHandler(option_callback, pattern="^selopt_"))
     tg_app.add_handler(CallbackQueryHandler(page_callback, pattern="^(page_|show_menu)"))
     tg_app.add_handler(CallbackQueryHandler(file_callback, pattern="^getfile_"))
-    tg_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
+    tg_app.add_handler(MessageHandler(filters.TEXT, text_handler))
 
     logger.info("E&I Helpline Bot is starting webhook mode...")
     async with tg_app:

@@ -10,6 +10,8 @@ service-account*.json
 
 # Runtime user data and local Python artifacts
 user_profiles.json
+security_state.json
+security_state.json.tmp
 __pycache__/
 *.py[cod]
 .venv/
