@@ -1,14 +1,14 @@
 {
   "page_size": 2,
   "google_drive_folder_id": "1q2UOGNsyeRvtsjA_KaCqibYtw2TqFgSy",
-  "filter_sequence": [
-    { "id": 1, "code": "AA", "name": "SPM / SR. NO.", "label": "1-SPM / SR. NO." },
-    { "id": 2, "code": "BB", "name": "KW", "label": "2-KW" },
-    { "id": 3, "code": "CC", "name": "RPM", "label": "3-RPM" },
-    { "id": 4, "code": "DD", "name": "FRAME SIZE", "label": "4-FRAME SIZE" },
-    { "id": 5, "code": "EE", "name": "MOUNTING", "label": "5-MOUNTING" },
-    { "id": 6, "code": "FF", "name": "MAKE", "label": "6-MAKE" },
-    { "id": 7, "code": "GG", "name": "APPLICATION", "label": "7-APPLICATION" },
-    { "id": 8, "code": "ALL", "name": "ALL SEARCH FILE", "label": "8-ALL SEARCH FILE" }
+  "search_options": [
+    { "idx": 0, "name": "SPM / SR. NO.", "icon": "🏷️", "card_class": "opt-spm" },
+    { "idx": 1, "name": "KW", "icon": "⚡", "card_class": "opt-kw" },
+    { "idx": 2, "name": "RPM", "icon": "🔄", "card_class": "opt-rpm" },
+    { "idx": 3, "name": "FRAME SIZE", "icon": "📏", "card_class": "opt-fr" },
+    { "idx": 4, "name": "MOUNTING", "icon": "🔩", "card_class": "opt-mt" },
+    { "idx": 5, "name": "MAKE", "icon": "🏭", "card_class": "opt-make" },
+    { "idx": 6, "name": "APPLICATION", "icon": "⚙️", "card_class": "opt-app" },
+    { "idx": 7, "name": "ALL SEARCH FILE", "icon": "🔎", "card_class": "opt-oth" }
   ]
 }

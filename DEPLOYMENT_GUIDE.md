@@ -30,10 +30,13 @@
    - **Build Command:** `pip install -r requirements.txt`
    - **Start Command:** `python bot.py`
    - **Plan:** `Free ($0/month)`
-5. **Environment Variables** ટેબમાં નીચેના ૨ વેરીએબલ્સ ઉમેરો:
+5. **Environment Variables** ટેબમાં નીચેના વેરીએબલ્સ ઉમેરો:
    - `TELEGRAM_BOT_TOKEN` = તમારા BotFather નું ટોકન
-   - `GOOGLE_DRIVE_FOLDER_ID` = તમારા Google Drive ફોલ્ડરની ID
+   - `TELEGRAM_WEBHOOK_SECRET` = webhook માટેનો random secret token
    - `GOOGLE_DRIVE_API_KEY` = Google Cloud Consoleમાં બનાવેલી અને ફક્ત Google Drive API માટે મર્યાદિત key
+   - `APP_PASSWORD` = website અને bot માટેનો shared password
+   - `TELEGRAM_ADMIN_IDS` = adminના Telegram numeric user IDs (comma-separated)
+   - `GOOGLE_DRIVE_FOLDER_ID` = optional override; default ID `config.json`માંથી લેવાય છે
 6. **Deploy Web Service** પર ક્લિક કરો. આ જ service Telegram bot અને browser website બંને ચલાવશે.
 7. Render URL ખોલતાં browser simulator દેખાશે; `/health` health check endpoint છે.
 8. GitHubમાં `main` branch push થતાં Render નવી commit auto-deploy કરશે (`render.yaml`માં `autoDeploy: true`).

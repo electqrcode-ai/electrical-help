@@ -38,7 +38,23 @@ try {
                         $_.Extension.ToLowerInvariant() -in @(".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4")
                     } | Select-Object -ExpandProperty Name
                 }
-                $payloadObj = @{ files = $fileList; source = "local" }
+                $configPath = Join-Path $baseDir "config.json"
+                $appConfig = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+                $searchOptions = @($appConfig.search_options | ForEach-Object {
+                    $optionNumber = [int]$_.idx + 1
+                    @{
+                        idx = [int]$_.idx
+                        name = "$optionNumber. $($_.name)"
+                        icon = $_.icon
+                        cardClass = $_.card_class
+                    }
+                })
+                $payloadObj = @{
+                    files = $fileList
+                    source = "local"
+                    pageSize = [int]$appConfig.page_size
+                    searchOptions = $searchOptions
+                }
                 $jsonStr = $payloadObj | ConvertTo-Json -Depth 6
                 $bytes = [System.Text.Encoding]::UTF8.GetBytes($jsonStr)
                 $response.ContentType = "application/json; charset=utf-8"

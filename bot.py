@@ -50,25 +50,38 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SECURITY_FILE = os.environ.get("SECURITY_FILE") or os.path.join(BASE_DIR, "security_state.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 STORAGE_DIR = os.path.join(BASE_DIR, "storage_files")
-PAGE_SIZE = 2
+with open(CONFIG_FILE, "r", encoding="utf-8") as config_file:
+    APP_CONFIG = json.load(config_file)
+PAGE_SIZE = max(1, int(APP_CONFIG.get("page_size", 2)))
 
 NUM_FILENAME_SEGMENTS = 7
 
 # 8 Search Options (1-7 map to filename segments; 8 searches all segments in priority order)
 SEARCH_OPTIONS = [
-    {"idx": 0, "key": "SPM / SR. NO.", "name": "1️⃣ 1. SPM / SR. NO."},
-    {"idx": 1, "key": "KW", "name": "2️⃣ 2. KW"},
-    {"idx": 2, "key": "RPM", "name": "3️⃣ 3. RPM"},
-    {"idx": 3, "key": "FRAME SIZE", "name": "4️⃣ 4. FRAME SIZE"},
-    {"idx": 4, "key": "MOUNTING", "name": "5️⃣ 5. MOUNTING"},
-    {"idx": 5, "key": "MAKE", "name": "6️⃣ 6. MAKE"},
-    {"idx": 6, "key": "APPLICATION", "name": "7️⃣ 7. APPLICATION"},
-    {"idx": 7, "key": "ALL SEARCH FILE", "name": "8️⃣ 8. ALL SEARCH FILE"},
+    {
+        "idx": int(option["idx"]),
+        "name": f"{int(option['idx']) + 1}️⃣ {int(option['idx']) + 1}. {option['name']}",
+        "browser_name": f"{int(option['idx']) + 1}. {option['name']}",
+        "icon": option["icon"],
+        "card_class": option["card_class"],
+    }
+    for option in APP_CONFIG.get("search_options", [])
 ]
+
+def get_browser_search_options() -> List[Dict[str, Any]]:
+    return [
+        {
+            "idx": option["idx"],
+            "name": option["browser_name"],
+            "icon": option["icon"],
+            "cardClass": option["card_class"],
+        }
+        for option in SEARCH_OPTIONS
+    ]
 
 MESSAGES = {
         "menu_title": "✨ *Welcome to E&I Helpline*\nTap a checkbox below to choose what to search:",
-        "files_found": "📄 *Matched Results:* ({from_idx} to {to_idx} of {total}) - Max 2 files:",
+        "files_found": "📄 *Matched Results:* ({from_idx} to {to_idx} of {total}) - Max {page_size} files:",
         "next_btn": "Next ➡️",
         "prev_btn": "⬅️ Prev",
         "menu_btn": "🔄 Select Another Option",
@@ -102,7 +115,7 @@ def get_drive_service():
     return None
 
 def get_drive_folder_id() -> str:
-    return os.environ.get("GOOGLE_DRIVE_FOLDER_ID", "")
+    return os.environ.get("GOOGLE_DRIVE_FOLDER_ID") or APP_CONFIG.get("google_drive_folder_id", "")
 
 DRIVE_CACHE = {"files": []}
 
@@ -520,6 +533,7 @@ async def send_paginated_results(target_message, context: ContextTypes.DEFAULT_T
         from_idx=start_idx + 1,
         to_idx=min(start_idx + PAGE_SIZE, total),
         total=total,
+        page_size=PAGE_SIZE,
     )
     await target_message.reply_text(header_text, reply_markup=reply_markup, parse_mode="Markdown")
 
@@ -644,7 +658,12 @@ async def browser_drive_files(request):
         files.append({"name": item["raw"], "webLink": link})
 
     return web.json_response(
-        {"files": files, "source": "drive"},
+        {
+            "files": files,
+            "source": "drive",
+            "pageSize": PAGE_SIZE,
+            "searchOptions": get_browser_search_options(),
+        },
         headers={"Cache-Control": "no-store"},
     )
 

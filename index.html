@@ -255,7 +255,7 @@
       text-align: right;
     }
 
-    /* 6 Colorful Enterprise Search Option Cards */
+    /* Search option cards */
     .btn-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
@@ -861,16 +861,16 @@
 </div>
 
 <script>
-// 8 Colorful Enterprise Search Options (1-7 segments + 8 ALL SEARCH FILE)
-const searchOptions = [
-  { idx: 0, key: "SPM", cardClass: "opt-spm", icon: "🏷️", name: "1. SPM / SR. NO." },
-  { idx: 1, key: "KW", cardClass: "opt-kw", icon: "⚡", name: "2. KW" },
-  { idx: 2, key: "RPM", cardClass: "opt-rpm", icon: "🔄", name: "3. RPM" },
-  { idx: 3, key: "FRAME SIZE", cardClass: "opt-fr", icon: "📏", name: "4. FRAME SIZE" },
-  { idx: 4, key: "MOUNTING", cardClass: "opt-mt", icon: "🔩", name: "5. MOUNTING" },
-  { idx: 5, key: "MAKE", cardClass: "opt-make", icon: "🏭", name: "6. MAKE" },
-  { idx: 6, key: "APPLICATION", cardClass: "opt-app", icon: "⚙️", name: "7. APPLICATION" },
-  { idx: 7, key: "ALL SEARCH FILE", cardClass: "opt-oth", icon: "🔎", name: "8. ALL SEARCH FILE" }
+// English-only defaults for direct-file preview; the server replaces these from config.json.
+let searchOptions = [
+  { idx: 0, cardClass: "opt-spm", icon: "🏷️", name: "1. SPM / SR. NO." },
+  { idx: 1, cardClass: "opt-kw", icon: "⚡", name: "2. KW" },
+  { idx: 2, cardClass: "opt-rpm", icon: "🔄", name: "3. RPM" },
+  { idx: 3, cardClass: "opt-fr", icon: "📏", name: "4. FRAME SIZE" },
+  { idx: 4, cardClass: "opt-mt", icon: "🔩", name: "5. MOUNTING" },
+  { idx: 5, cardClass: "opt-make", icon: "🏭", name: "6. MAKE" },
+  { idx: 6, cardClass: "opt-app", icon: "⚙️", name: "7. APPLICATION" },
+  { idx: 7, cardClass: "opt-oth", icon: "🔎", name: "8. ALL SEARCH FILE" }
 ];
 
 const copy = {
@@ -879,7 +879,7 @@ const copy = {
     mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
     inputPlaceholder: (name) => `Type query for ${name}...`,
     selectedBadge: "✓ Selected",
-    filesFound: (total, from, to) => `📄 <strong>Matched Results:</strong> <span style="color:#38bdf8; font-weight:700;">${from} to ${to} of ${total}</span> (Max 2 files):`,
+    filesFound: (total, from, to, pageLimit) => `📄 <strong>Matched Results:</strong> <span style="color:#38bdf8; font-weight:700;">${from} to ${to} of ${total}</span> (Max ${pageLimit} files):`,
     clickDirectlyNotice: "Click any file below to open directly:",
     nextBtn: "Next ➡️",
     prevBtn: "⬅️ Prev",
@@ -894,7 +894,6 @@ const copy = {
     sourceError: "Google Drive is unavailable",
     folderBtn: "📂 Folder",
     backToDriveBtn: "☁️ Back to Drive",
-    storageUpdate: (count) => `🔄 <strong>Storage Updated:</strong> ${count} available files active.`,
     cardSubText: "Click to select",
     openFileTag: "Open",
     clearBtn: "🗑️ Clear"
@@ -919,7 +918,7 @@ let fileSource = window.location.protocol === 'file:' ? 'sample' : 'loading';
 let selectedFilter = null;
 let currentSearchResults = [];
 let currentPage = 0;
-const pageSize = 2;
+let pageSize = 2;
 
 // Parse file: aa_bb_cc_dd_ee_ff_gg...ext (keep all underscore parts before extension)
 function parseSegments(item) {
@@ -1005,6 +1004,8 @@ async function reloadLocalFiles() {
     if (!res.ok) throw new Error(`Drive list request failed (${res.status})`);
     const data = await res.json();
     if (!Array.isArray(data.files)) throw new Error("Invalid Drive list response");
+    if (Number.isInteger(data.pageSize) && data.pageSize > 0) pageSize = data.pageSize;
+    if (Array.isArray(data.searchOptions) && data.searchOptions.length > 0) searchOptions = data.searchOptions;
     rawFiles = data.files.map(file => typeof file === "string"
       ? ({ name: file, webLink: "" })
       : ({ name: file.name, webLink: file.webLink || "" })
@@ -1073,7 +1074,7 @@ function sendUserMsg() {
 }
 
 
-// 2. Show the 6 Colorful Enterprise Search Option Cards
+// 2. Show all configured search option cards
 function showSixSearchOptions() {
   selectedFilter = null;
   const t = copy;
@@ -1103,7 +1104,8 @@ function showSixSearchOptions() {
 
 // 3. When User clicks a search option: Box COLOR CHANGES, and user directly types query!
 function selectSearchFilter(idx, btnEl) {
-  selectedFilter = searchOptions[idx];
+  selectedFilter = searchOptions.find(option => option.idx === idx);
+  if (!selectedFilter) return;
   const t = copy;
   const filterName = selectedFilter.name;
 
@@ -1195,14 +1197,14 @@ async function processUserMsg(txt) {
   renderPaginatedResults();
 }
 
-// 5. Render Paginated Results (Max 3 files per page with DIRECT CLICK TO OPEN!)
+// 5. Render paginated results with direct file opening.
 function renderPaginatedResults() {
   const t = copy;
   const total = currentSearchResults.length;
   const startIdx = currentPage * pageSize;
   const batch = currentSearchResults.slice(startIdx, startIdx + pageSize);
 
-  let html = `${t.filesFound(total, startIdx + 1, Math.min(startIdx + pageSize, total))}<br><span style="font-size:12.5px; color:#94a3b8;">${t.clickDirectlyNotice}</span>`;
+  let html = `${t.filesFound(total, startIdx + 1, Math.min(startIdx + pageSize, total), pageSize)}<br><span style="font-size:12.5px; color:#94a3b8;">${t.clickDirectlyNotice}</span>`;
 
   let btns = '<div class="files-list">';
   batch.forEach((f, batchIndex) => {

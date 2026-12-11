@@ -74,8 +74,11 @@ Render પર **Web Service** તરીકે ડેપ્લોય કરવા
 | Variable Name | Value / વિગત |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | BotFather માંથી મળેલો અસલ API ટોકન |
-| `GOOGLE_DRIVE_FOLDER_ID` | `1q2UOGNsyeRvtsjA_KaCqibYtw2TqFgSy` |
+| `TELEGRAM_WEBHOOK_SECRET` | Telegram webhook માટેનો random secret |
+| `GOOGLE_DRIVE_FOLDER_ID` | Optional override for the default folder ID in `config.json` |
 | `GOOGLE_DRIVE_API_KEY` | Google Cloud Consoleમાંથી બનાવેલી key; તેને secret environment variableમાં રાખો. |
+| `APP_PASSWORD` | Website અને Telegram bot માટેનો શરૂઆતનો shared password |
+| `TELEGRAM_ADMIN_IDS` | Password બદલવા અથવા recover કરવા મંજૂર adminના Telegram user IDs |
 | `PORT` | `10000` |
 
 ---
@@ -96,7 +99,7 @@ Render નું ફ્રી સર્વર ૧૫ મિનિટ સુધ�
 ```text
 ei-helpline/
 ├── bot.py                  # મુખ્ય ટેલિગ્રામ બોટ અને ડ્રાઇવ API લોજિક
-├── config.json             # માસ્ટર પાસકોડ, ફિલ્ટર્સ અને ગૂગલ ડ્રાઇવ કન્ફિગ
+├── config.json             # page size, search options અને default Google Drive folder ID (સિક્રેટ્સ નહીં)
 ├── requirements.txt        # પાઇથોન લાઈબ્રેરીઓ (python-telegram-bot, aiohttp, google-api)
 ├── render.yaml             # Render ઓટો-ડેપ્લોય બ્લુપ્રિન્ટ
 ├── index.html              # લોકલ બ્રાઉઝર ટેસ્ટ સિમ્યુલેટર
