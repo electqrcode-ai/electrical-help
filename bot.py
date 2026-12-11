@@ -273,6 +273,18 @@ def _current_password_ok(password: str) -> bool:
     record = _security_state().get("password")
     return bool(record and _check_record(password, record))
 
+def _password_version() -> str:
+    record = _security_state().get("password") or {}
+    return f"{record.get('salt', '')}:{record.get('hash', '')}"
+
+def _logout_all_telegram_users(application):
+    for user_data in application.user_data.values():
+        user_data["password_ok"] = False
+        user_data.pop("password_version", None)
+        user_data["security_flow"] = "login"
+        for key in ("selected_opt", "search_results", "page"):
+            user_data.pop(key, None)
+
 def _admin_ids() -> set:
     return {value.strip() for value in os.environ.get("TELEGRAM_ADMIN_IDS", "").split(",") if value.strip().isdigit()}
 
@@ -280,11 +292,17 @@ def _is_admin(user_id: int) -> bool:
     return str(user_id) in _admin_ids()
 
 async def require_telegram_password(update: Update, context: ContextTypes.DEFAULT_TYPE) -> bool:
-    if context.user_data.get("password_ok"):
+    current_version = _password_version()
+    if context.user_data.get("password_ok") and hmac.compare_digest(
+        context.user_data.get("password_version", ""), current_version
+    ):
         return True
     context.user_data["password_ok"] = False
     context.user_data["security_flow"] = "login"
-    await update.effective_message.reply_text("Please enter the helpline password to continue. Use /forgotpassword if you are an admin and forgot it.")
+    if update.callback_query:
+        await update.callback_query.answer("Please sign in again", show_alert=True)
+    if update.effective_message:
+        await update.effective_message.reply_text("Please enter the helpline password to continue. Use /forgotpassword if you are an admin and forgot it.")
     return False
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -296,8 +314,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not context.user_data.get("password_ok"):
-        await query.answer("Enter the password first", show_alert=True)
+    if not await require_telegram_password(update, context):
         return
     data = query.data
     lang = data.replace("lang_", "")
@@ -382,8 +399,7 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang: st
 
 async def option_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not context.user_data.get("password_ok"):
-        await query.answer("Enter the password first", show_alert=True)
+    if not await require_telegram_password(update, context):
         return
     try:
         opt_idx = int(query.data.removeprefix("selopt_"))
@@ -476,6 +492,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 return
             if flow == "login":
                 context.user_data["password_ok"] = True
+                context.user_data["password_version"] = _password_version()
                 context.user_data.pop("security_flow", None)
                 await update.message.reply_text("Password accepted.")
                 await show_menu(update, context, lang)
@@ -493,9 +510,9 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             state = _security_state()
             state["password"] = _password_record(text)
             _save_security_state(state)
-            context.user_data["password_ok"] = True
+            _logout_all_telegram_users(context.application)
             context.user_data.pop("security_flow", None)
-            await update.message.reply_text("Password updated. Website sessions have been signed out.")
+            await update.message.reply_text("Password updated. All website and Telegram sessions have been signed out. Send /start and enter the new password to continue.")
             return
         state = _security_state()
         recovery = state.setdefault("recovery", [])
@@ -595,8 +612,7 @@ async def send_paginated_results(target_message, context: ContextTypes.DEFAULT_T
 
 async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not context.user_data.get("password_ok"):
-        await query.answer("Enter the password first", show_alert=True)
+    if not await require_telegram_password(update, context):
         return
     data = query.data
     user_id = query.from_user.id
@@ -629,8 +645,7 @@ def _get_file_icon(filename: str) -> str:
 
 async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not context.user_data.get("password_ok"):
-        await query.answer("Enter the password first", show_alert=True)
+    if not await require_telegram_password(update, context):
         return
     filename = query.data.removeprefix("getfile_")
     allowed_names = {f.get("raw") for f in context.user_data.get("search_results", [])}
