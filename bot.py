@@ -213,6 +213,10 @@ def get_all_available_files() -> List[Dict[str, Any]]:
     if avail:
         return avail
 
+    # Production must never present local or sample files as real Drive content.
+    if os.environ.get("RENDER", "").lower() == "true":
+        return []
+
     # 2. Local files list
     if not os.path.exists(STORAGE_DIR):
         os.makedirs(STORAGE_DIR, exist_ok=True)
