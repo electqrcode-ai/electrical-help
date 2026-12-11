@@ -1,27 +1,14 @@
-# E&I Helpline - Telegram Chatbot (Browser Simulator & Testing)
+# E&I Helpline - Telegram Bot and Website
 
-આ પ્રોજેક્ટ **E&I Helpline** માટે બનાવવામાં આવેલ છે, જેમાં ટેલિગ્રામ બોટ જેવો જ ઇન્ટરફેસ બ્રાઉઝરમાં લાઈવ ટેસ્ટ કરી શકાય છે.
+આ પ્રોજેક્ટ **E&I Helpline** માટે Telegram bot અને password-protected browser website ચલાવે છે. બંને Google Driveમાંથી ફાઇલો શોધે છે.
 
 ---
 
 ## 📁 ફોલ્ડર સ્ટ્રક્ચર (Folder Structure)
 
-- `storage_files/`: આ ફોલ્ડરમાં તમારી બધી ફાઇલો મુકવાની રહેશે. ફાઇલનું નામ `AA_BB_CC_DD_FileName.ext` ફોર્મેટમાં હોવું જોઈએ.
 - `config.json`: બિન-સંવેદનશીલ એપ્લિકેશન સેટિંગ્સ.
-- `index.html`: ટેલિગ્રામ વેબ સિમ્યુલેટર UI.
-- `start_test_server.ps1`: લોકલ પાવરશેલ વેબ સર્વર જે `storage_files` ને લાઈવ સ્કેન કરે છે.
-- `start_browser_test.bat`: ડબલ ક્લિક કરીને સર્વર શરૂ કરવા માટેની બેચ ફાઇલ.
-
----
-
-## 🚀 કેવી રીતે ટેસ્ટ કરવું (How to Test)
-
-1. સર્વર URL: **http://localhost:8085**
-2. બ્રાઉઝરમાં બોટ આપમેળે ખુલશે અને કુલ ઉપલબ્ધ ફાઇલોની સંખ્યા બતાવશે.
-3. **લેવલ 1 (AA)** પસંદ કરો -> **લેવલ 2 (BB)** -> **લેવલ 3 (CC)** -> ફાઇલો બતાવશે.
-4. જો 3 થી વધુ ફાઇલો હશે, તો આપમેળે **`Next ➡️`** અને **`⬅️ Previous`** બટન દેખાશે (પેજીનેશન).
-5. કોઈપણ ફાઇલ પર ક્લિક કરવાથી તે તરત ઓપન / ડાઉનલોડ થશે.
-6. **`📂 Folder`** વડે કમ્પ્યુટરનું ફોલ્ડર પસંદ કરી શકાય છે. Headerમાં હાલનો source દેખાશે; સ્થાનિક ફોલ્ડર previewમાંથી પાછા Drive પર જવા એ જ બટન દબાવો.
+- `index.html`: browser website interface.
+- `bot.py`: Telegram bot, website API અને Google Drive integration.
 
 ---
 
@@ -29,7 +16,7 @@
 
 એક જ Render Web Service બંને ચલાવે છે:
 
-- `/` પર browser simulator ખૂલે છે.
+- `/` પર browser website ખૂલે છે.
 - `/api/files` Google Driveમાંથી નવી file list આપે છે; browserમાં Driveની API key મોકલાતી નથી.
 - `/health` service health check માટે છે.
 - Telegram bot એ જ serviceમાં Telegram webhook મારફતે updates મેળવે છે.
@@ -42,8 +29,8 @@ Website અને Telegram search ખોલતાં shared પાસવર્�
 
 ---
 
-## 🔄 લાઈવ ટેસ્ટિંગ (Live File Renaming & Adding)
+## 🔄 Google Driveમાં ફાઇલો અપડેટ કરવી
 
-1. `storage_files/` ફોલ્ડરમાં નવી ફાઇલ ઉમેરો અથવા જૂની ફાઇલનું નામ બદલો.
-2. બ્રાઉઝરમાં ઉપર આપેલા **🔄 રિફ્રેશ** બટન પર ક્લિક કરો.
-3. બોટ તરત જ અપડેટેડ ફાઇલ કાઉન્ટ અને નવું નામ ઓળખી લેશે!
+1. ફાઇલનું નામ search format પ્રમાણે રાખો અને Google Drive folderમાં upload કરો.
+2. Websiteમાં **Clear** દબાવો અથવા Telegramમાં `/start` મોકલો.
+3. બોટ search વખતે Driveમાંથી નવી file list મેળવે છે.

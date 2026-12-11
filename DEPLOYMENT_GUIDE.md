@@ -38,7 +38,7 @@
    - `TELEGRAM_ADMIN_IDS` = adminના Telegram numeric user IDs (comma-separated)
    - `GOOGLE_DRIVE_FOLDER_ID` = optional override; default ID `config.json`માંથી લેવાય છે
 6. **Deploy Web Service** પર ક્લિક કરો. આ જ service Telegram bot અને browser website બંને ચલાવશે.
-7. Render URL ખોલતાં browser simulator દેખાશે; `/health` health check endpoint છે.
+7. Render URL ખોલતાં password-protected browser website દેખાશે; `/health` health check endpoint છે.
 8. GitHubમાં `main` branch push થતાં Render નવી commit auto-deploy કરશે (`render.yaml`માં `autoDeploy: true`).
 
 ---

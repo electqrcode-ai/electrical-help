@@ -5,7 +5,7 @@
 ---
 
 ## 📌 ૧. પ્રોજેક્ટ પરિચય (Project Overview)
-- **પ્રોજેક્ટનું નામ:** E&I Helpline Telegram Chatbot & Web Simulator
+- **પ્રોજેક્ટનું નામ:** E&I Helpline Telegram Bot & Website
 - **હેતુ:** ઇલેક્ટ્રિકલ અને ઇન્સ્ટ્રુમેન્ટેશન (E&I) ડિપાર્ટમેન્ટના એન્જિનિયરો અને ટેકનિશિયનો માટે મશીન સ્પષ્ટીકરણો (SPM, KW, RPM વગેરે) મુજબ જરૂરી PDF મેન્યુઅલ અને ટેકનિકલ ડોક્યુમેન્ટ્સ Telegram દ્વારા ૨૪/૭ તાત્કાલિક ઉપલબ્ધ કરાવવા.
 - **ટેલિગ્રામ બોટ:** `@EIHELP_BOT` (E&I HELP LINE)
 - **એડમિન / ઓનર Telegram Chat ID:** `9070752924` (Alpesh Patel)
@@ -59,7 +59,7 @@
 - **Google Drive API Key:** સુરક્ષા માટે અહીં સંગ્રહિત નથી; Renderમાં `GOOGLE_DRIVE_API_KEY` environment variable તરીકે સેટ કરો.
 - **પરમિશન:** ગૂગલ ડ્રાઇવ ફોલ્ડરને **"Anyone with the link can view"** (Viewer) સેટ કરવામાં આવ્યું છે જેથી બોટ તેને રીડ કરી શકે.
 - **રીઅલ-ટાઇમ ફેચિંગ (Real-Time Sync):** બોટ દરેક સર્ચ વખતે સીધું Google Drive API (`pageSize=1000`) માંથી તાજું ફાઇલ લિસ્ટ લાવે છે (કોઈ ૬૦-સેકન્ડની રાહ જોયા વગર), જેથી ડ્રાઇવમાં નવી ફાઇલ ઉમેરતાં કે રીનેમ કરતાં જ તરત સર્ચમાં મળી જાય છે.
-- **Browser website:** Render પર `/` ખોલવાથી simulator આવે છે અને `/api/files` backend દ્વારા Driveની તાજી file list આપે છે. API key ફક્ત Render environmentમાં રહે છે; browser સુધી મોકલાતી નથી. Browserમાં ફાઇલ ખોલવા માટે Google Drive viewer link વપરાય છે.
+- **Browser website:** Render પર `/` ખોલવાથી website આવે છે અને `/api/files` backend દ્વારા Driveની તાજી file list આપે છે. API key ફક્ત Render environmentમાં રહે છે; browser સુધી મોકલાતી નથી. Browserમાં ફાઇલ ખોલવા માટે Google Drive viewer link વપરાય છે.
 
 ---
 
@@ -102,10 +102,7 @@ ei-helpline/
 ├── config.json             # page size, search options, file types અને default Drive folder ID (સિક્રેટ્સ નહીં)
 ├── requirements.txt        # પાઇથોન લાઈબ્રેરીઓ (python-telegram-bot, aiohttp, google-api)
 ├── render.yaml             # Render ઓટો-ડેપ્લોય બ્લુપ્રિન્ટ
-├── index.html              # લોકલ બ્રાઉઝર ટેસ્ટ સિમ્યુલેટર
-├── start_test_server.ps1   # લોકલ પાવરશેલ ટેસ્ટ વેબ સર્વર
-├── start_browser_test.bat  # ૧-ક્લિક લોકલ ટેસ્ટ લોન્ચર
-├── storage_files/          # લોકલ ઓફલાઇન સેમ્પલ PDF ફાઇલો
+├── index.html              # password-protected browser website
 └── PROJECT_DOCUMENTATION.md# આ સંપૂર્ણ માર્ગદર્શિકા દસ્તાવેજ
 ```
 

@@ -839,8 +839,6 @@
     </div>
     <div class="header-actions">
       <div class="badge-files" id="headerFilesLabel">📁 Available Files: <strong id="totalFileCount">0</strong></div>
-      <button class="refresh-btn" id="folderBtnEl" onclick="handleFolderButtonClick()">📂 Folder</button>
-      <input id="folderInput" type="file" webkitdirectory multiple onchange="handleFolderPick(event)" style="display:none;" />
       <button class="refresh-btn" id="clearBtnEl" onclick="resetChat()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;" title="Clear Chat / Reset">🗑️ Clear</button>
     </div>
   </div>
@@ -861,7 +859,7 @@
 </div>
 
 <script>
-// English-only defaults for direct-file preview; the server replaces these from config.json.
+// The server supplies search options from config.json.
 let searchOptions = [
   { idx: 0, cardClass: "opt-spm", icon: "🏷️", name: "1. SPM / SR. NO." },
   { idx: 1, cardClass: "opt-kw", icon: "⚡", name: "2. KW" },
@@ -888,31 +886,14 @@ const copy = {
     headerFiles: "📁 Available Files:",
     sourceLoading: "Connecting to Google Drive…",
     sourceDrive: (count) => `Google Drive • ${count} files`,
-    sourceFolder: (count) => `Local Folder Preview • ${count} files`,
-    sourceLocal: (count) => `Local Storage • ${count} files`,
-    sourceSample: "Sample Files • Local Preview",
     sourceError: "Google Drive is unavailable",
-    folderBtn: "📂 Folder",
-    backToDriveBtn: "☁️ Back to Drive",
     cardSubText: "Click to select",
     openFileTag: "Open",
     clearBtn: "🗑️ Clear"
 };
 
-// Local storage_files fallback list (used only when opened via file:// without local server)
-let rawFiles = [
-  { name: "aa_bb_00_dd_ee_ff_src.pdf", webLink: "" },
-  { name: "AA_BB_CC_DD.pdf", webLink: "" },
-  { name: "aa_bb_cc_dd_ee_01.pdf", webLink: "" },
-  { name: "aa_bb_cc_dd_ee_02.pdf", webLink: "" },
-  { name: "aa_bb_cc_dd_ee_03.pdf", webLink: "" },
-  { name: "aa_bb_cc_dd_ee_04.pdf", webLink: "" },
-  { name: "aa_bb_cc_dd_ee_ff_sinter_ht.pdf", webLink: "" },
-  { name: "ab_cd_00_gh_ij_kl_hrd.pdf", webLink: "" },
-  { name: "ab_cd_ef_gh_ij_kl.pdf", webLink: "" },
-  { name: "test1_test2_sample3_test4_test5_test6.pdf", webLink: "" }
-];
-let fileSource = window.location.protocol === 'file:' ? 'sample' : 'loading';
+let rawFiles = [];
+let fileSource = 'loading';
 
 // Active State
 let selectedFilter = null;
@@ -928,11 +909,11 @@ function parseSegments(item) {
   const ext = (fn.match(/\.([^/.]+)$/)?.[1] || "FILE").toUpperCase();
   const parts = base.split('_');
   const segs = Array.from({ length: Math.max(7, parts.length) }, (_, i) => parts[i] || "");
-  return { raw: fn, base: base, ext: ext, webLink: webLink, segments: segs, isUnavailable: false };
+  return { raw: fn, base: base, ext: ext, webLink: webLink, segments: segs };
 }
 
 function getAvailableFiles() {
-  return rawFiles.map(parseSegments).filter(f => !f.isUnavailable);
+  return rawFiles.map(parseSegments);
 }
 
 function updateHeader() {
@@ -944,61 +925,18 @@ function updateHeader() {
   const sourceLabels = {
     loading: [t.sourceLoading, '#fbbf24'],
     drive: [t.sourceDrive(sourceCount), '#10b981'],
-    folder: [t.sourceFolder(sourceCount), '#818cf8'],
-    local: [t.sourceLocal(sourceCount), '#10b981'],
-    sample: [t.sourceSample, '#94a3b8'],
     error: [t.sourceError, '#ef4444']
   };
   const [sourceText, sourceColor] = sourceLabels[fileSource] || sourceLabels.error;
   document.getElementById('sourceStatusText').textContent = sourceText;
   document.getElementById('sourceStatusDot').style.color = sourceColor;
-  document.getElementById('folderBtnEl').textContent = fileSource === 'folder' ? t.backToDriveBtn : t.folderBtn;
   const clearEl = document.getElementById('clearBtnEl');
   if (clearEl) {
     clearEl.innerText = t.clearBtn;
   }
 }
 
-let pickedFolderFiles = null;
-
-function handleFolderPick(event) {
-  const files = Array.from(event.target.files || []);
-  if (files.length > 0) {
-    if (pickedFolderFiles) pickedFolderFiles.forEach(file => URL.revokeObjectURL(file.webLink));
-    pickedFolderFiles = files.map(f => ({
-      name: f.name,
-      webLink: URL.createObjectURL(f)
-    }));
-    rawFiles = pickedFolderFiles;
-    fileSource = 'folder';
-    updateHeader();
-    addBotMessage(`📂 <strong>${copy.sourceFolder(rawFiles.length)}</strong>`);
-  }
-  event.target.value = '';
-}
-
-async function handleFolderButtonClick() {
-  if (fileSource === 'folder' && pickedFolderFiles) {
-    pickedFolderFiles.forEach(file => URL.revokeObjectURL(file.webLink));
-    pickedFolderFiles = null;
-    fileSource = 'loading';
-    updateHeader();
-    await reloadLocalFiles();
-    return;
-  }
-  document.getElementById('folderInput').click();
-}
-
-async function reloadLocalFiles() {
-  // 1. If user picked local folder manually in browser (works on file:// too)
-  if (pickedFolderFiles && pickedFolderFiles.length > 0) {
-    rawFiles = pickedFolderFiles;
-    fileSource = 'folder';
-    updateHeader();
-    return;
-  }
-
-  // 2. Fetch the live Google Drive list from the same-origin server API.
+async function reloadDriveFiles() {
   try {
     const res = await fetch('/api/files?_ts=' + Date.now(), { cache: "no-store" });
     if (!res.ok) throw new Error(`Drive list request failed (${res.status})`);
@@ -1010,17 +948,11 @@ async function reloadLocalFiles() {
       ? ({ name: file, webLink: "" })
       : ({ name: file.name, webLink: file.webLink || "" })
     ).filter(file => typeof file.name === "string" && file.name.length > 0);
-    fileSource = data.source === 'drive'
-      ? 'drive'
-      : (data.source === 'local' ? 'local' : (data.files.some(file => typeof file !== 'string') ? 'drive' : 'local'));
+    fileSource = data.source === 'drive' ? 'drive' : 'error';
   } catch (e) {
     console.warn("Could not load the Google Drive file list:", e);
-    if (window.location.protocol !== 'file:') {
-      rawFiles = [];
-      fileSource = 'error';
-    } else {
-      fileSource = 'sample';
-    }
+    rawFiles = [];
+    fileSource = 'error';
   }
   updateHeader();
 }
@@ -1032,7 +964,7 @@ function resetChat() {
   document.getElementById('chatArea').innerHTML = '';
   document.getElementById('userInput').value = '';
   updateHeader();
-  reloadLocalFiles();
+  reloadDriveFiles();
 }
 
 function addBotMessage(htmlContent, buttonsHtml = "") {
@@ -1148,12 +1080,12 @@ async function processUserMsg(txt) {
 
   // If user says Hi or start -> Show the 8 English search options
   if (lower === 'hi' || lower === 'hello' || lower === '/start' || lower === 'start') {
-    await reloadLocalFiles();
+    await reloadDriveFiles();
     showSixSearchOptions();
     return;
   }
 
-  await reloadLocalFiles();
+  await reloadDriveFiles();
   const t = copy;
   const avail = getAvailableFiles();
 
@@ -1245,7 +1177,7 @@ function renderPaginatedResults() {
   message.querySelectorAll('.file-card-btn[data-file-index]').forEach(card => {
     const openSelectedFile = () => {
       const file = currentSearchResults[Number(card.dataset.fileIndex)];
-      if (file) openFileDirectly(file.raw, file.webLink);
+      if (file) openFileDirectly(file.webLink);
     };
     card.addEventListener('click', openSelectedFile);
     card.addEventListener('keydown', event => {
@@ -1262,21 +1194,15 @@ function changePage(delta) {
   renderPaginatedResults();
 }
 
-// DIRECT OPEN: Opens Google Drive file or local file in new tab immediately!
-function openFileDirectly(filename, webLink) {
-  if (webLink) {
-    window.open(webLink, '_blank', 'noopener,noreferrer');
-    return;
-  }
-  const url = (window.location.protocol === 'file:')
-    ? ('storage_files/' + encodeURIComponent(filename))
-    : ('/storage_files/' + encodeURIComponent(filename));
-  window.open(url, '_blank', 'noopener,noreferrer');
+// Open the Google Drive file in a new tab.
+function openFileDirectly(webLink) {
+  if (!webLink) return;
+  window.open(webLink, '_blank', 'noopener,noreferrer');
 }
 
 window.onload = async function() {
   updateHeader();
-  await reloadLocalFiles();
+  await reloadDriveFiles();
 };
 </script>
 </body>

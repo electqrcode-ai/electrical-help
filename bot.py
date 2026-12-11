@@ -8,7 +8,7 @@ Features:
 5. Max 2 files per page with 'Next' and 'Prev' buttons.
 6. Direct multi-format file download / view (PDF, images, docs, sheets, video).
 7. Built-in lightweight HTTP Health Server for Render / Railway + UptimeRobot (24/7 Free).
-8. Google Drive API + Local fallback support.
+8. Google Drive API support.
 """
 
 import os
@@ -49,7 +49,6 @@ logger = logging.getLogger(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SECURITY_FILE = os.environ.get("SECURITY_FILE") or os.path.join(BASE_DIR, "security_state.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
-STORAGE_DIR = os.path.join(BASE_DIR, "storage_files")
 with open(CONFIG_FILE, "r", encoding="utf-8") as config_file:
     APP_CONFIG = json.load(config_file)
 PAGE_SIZE = max(1, int(APP_CONFIG.get("page_size", 2)))
@@ -173,33 +172,7 @@ def fetch_drive_files(strict: bool = False) -> List[Dict[str, Any]]:
         return DRIVE_CACHE["files"]
 
 def get_all_available_files() -> List[Dict[str, Any]]:
-    # 1. Google Drive files (if available)
-    drive_files = fetch_drive_files()
-    if drive_files:
-        return drive_files
-
-    # Production must never present local or sample files as real Drive content.
-    if os.environ.get("RENDER", "").lower() == "true":
-        return []
-
-    # 2. Local files list
-    if not os.path.exists(STORAGE_DIR):
-        os.makedirs(STORAGE_DIR, exist_ok=True)
-    all_files = [f for f in os.listdir(STORAGE_DIR) if os.path.splitext(f.lower())[1] in SUPPORTED_EXTENSIONS]
-    
-    # Fallback default test files if folder is empty
-    if not all_files:
-        all_files = [
-            "aa_bb_cc_dd_ee_ff.pdf",
-            "aa_bb_cc_dd_ee_01.pdf",
-            "aa_bb_cc_dd_ee_02.pdf",
-            "aa_bb_cc_dd_ee_03.pdf",
-            "ab_cd_ef_gh_ij_kl.pdf",
-            "aa_bb_00_dd_ee_ff.pdf",
-        ]
-
-    parsed = [parse_filename(f) for f in all_files]
-    return parsed
+    return fetch_drive_files()
 
 # Command & Callback Handlers
 def _password_record(password: str) -> Dict[str, str]:
@@ -578,17 +551,7 @@ async def file_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.answer("Invalid file selection", show_alert=True)
         return
     await query.answer()
-    storage_root = os.path.realpath(STORAGE_DIR)
-    filepath = os.path.realpath(os.path.join(storage_root, filename))
-    if os.path.commonpath([storage_root, filepath]) != storage_root:
-        await query.message.reply_text("Not available file")
-        return
     icon = _get_file_icon(filename)
-
-    if os.path.exists(filepath):
-        with open(filepath, "rb") as doc:
-            await query.message.reply_document(document=doc, filename=filename)
-        return
 
     # Check if file exists in Google Drive
     all_files = get_all_available_files()
