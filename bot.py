@@ -70,7 +70,7 @@ SEARCH_OPTIONS = [
 MESSAGES = {
     "gu": {
         "welcome": "🙏 *E&I Helpline માં આપનું સ્વાગત છે!*\n\nકૃપા કરીને તમારી પસંદગીની ભાષા પસંદ કરો:",
-        "menu_title": "✨ *Welcome to E&I Helpline*\nSearch any motor details:",
+        "menu_title": "✨ *Welcome to E&I Helpline*\nશોધ માટે નીચેના વિકલ્પનો ચેકબોક્સ પસંદ કરો:",
         "files_found": "📄 *પરિણામો:* ({from_idx} થી {to_idx} / કુલ {total}) - મહત્તમ ૨ ફાઇલો:",
         "no_match": "Not available file",
         "next_btn": "Next ➡️",
@@ -79,7 +79,7 @@ MESSAGES = {
     },
     "hi": {
         "welcome": "🙏 *E&I Helpline में आपका स्वागत है!*\n\nकृपया अपनी पसंदीदा भाषा चुनें:",
-        "menu_title": "✨ *Welcome to E&I Helpline*\nSearch any motor details:",
+        "menu_title": "✨ *Welcome to E&I Helpline*\nखोज के लिए नीचे दिए विकल्प का बॉक्स टैप करें:",
         "files_found": "📄 *परिणाम:* ({from_idx} से {to_idx} / कुल {total}) - अधिकतम २ फाइलें:",
         "no_match": "Not available file",
         "next_btn": "Next ➡️",
@@ -88,7 +88,7 @@ MESSAGES = {
     },
     "en": {
         "welcome": "🙏 *Welcome to E&I Helpline!*\n\nPlease select your preferred language:",
-        "menu_title": "✨ *Welcome to E&I Helpline*\nSearch any motor details:",
+        "menu_title": "✨ *Welcome to E&I Helpline*\nTap a checkbox below to choose what to search:",
         "files_found": "📄 *Matched Results:* ({from_idx} to {to_idx} of {total}) - Max 2 files:",
         "no_match": "Not available file",
         "next_btn": "Next ➡️",
@@ -334,7 +334,7 @@ def _visual_width(text: str) -> float:
         cleaned = cleaned.replace(f"{d}\ufe0f\u20e3", "E").replace(f"{d}\u20e3", "E")
     width = 0.0
     for ch in cleaned:
-        if ch == "E" or ch == "✅":
+        if ch in {"E", "✅", "☐"}:
             width += 1.45
         elif ch == "\u2800":
             width += 0.92
@@ -369,10 +369,10 @@ def _left_align_button_text(label: str, target_width: float) -> str:
 def _build_search_keyboard(lang: str, selected_idx: int = None) -> InlineKeyboardMarkup:
     base_labels = [(opt["idx"], opt.get(f"name_{lang}", opt["name_gu"])) for opt in SEARCH_OPTIONS]
     # Align unselected items tightly to the widest label (8. ALL SEARCH FILE)
-    target_width = max(_visual_width(lbl) for _, lbl in base_labels) + 1.22
+    target_width = max(_visual_width(lbl) for _, lbl in base_labels) + 1.65
     keyboard = []
     for idx, base_name in base_labels:
-        lbl = f"✅ {base_name}" if idx == selected_idx else f"\u2800 {base_name}"
+        lbl = f"✅ {base_name}" if idx == selected_idx else f"☐ {base_name}"
         keyboard.append([InlineKeyboardButton(_left_align_button_text(lbl, target_width), callback_data=f"selopt_{idx}")])
     return InlineKeyboardMarkup(keyboard)
 
