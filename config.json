@@ -1,6 +1,7 @@
 {
   "page_size": 2,
   "google_drive_folder_id": "1q2UOGNsyeRvtsjA_KaCqibYtw2TqFgSy",
+  "supported_extensions": [".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4"],
   "search_options": [
     { "idx": 0, "name": "SPM / SR. NO.", "icon": "🏷️", "card_class": "opt-spm" },
     { "idx": 1, "name": "KW", "icon": "⚡", "card_class": "opt-kw" },

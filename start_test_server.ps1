@@ -2,6 +2,9 @@ $port = 8085
 $url = "http://localhost:$port/"
 $baseDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 if (-not $baseDir) { $baseDir = Get-Location }
+$configPath = Join-Path $baseDir "config.json"
+$appConfig = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
+$allowedExtensions = @($appConfig.supported_extensions | ForEach-Object { $_.ToLowerInvariant() })
 
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add($url)
@@ -35,11 +38,9 @@ try {
                 $fileList = @()
                 if (Test-Path $storageDir) {
                     $fileList = Get-ChildItem -Path $storageDir -File | Where-Object {
-                        $_.Extension.ToLowerInvariant() -in @(".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4")
+                        $_.Extension.ToLowerInvariant() -in $allowedExtensions
                     } | Select-Object -ExpandProperty Name
                 }
-                $configPath = Join-Path $baseDir "config.json"
-                $appConfig = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
                 $searchOptions = @($appConfig.search_options | ForEach-Object {
                     $optionNumber = [int]$_.idx + 1
                     @{
@@ -66,7 +67,6 @@ try {
                 $fileName = [System.Uri]::UnescapeDataString($encodedName)
                 $storageDir = [System.IO.Path]::GetFullPath((Join-Path $baseDir "storage_files"))
                 $filePath = [System.IO.Path]::GetFullPath((Join-Path $storageDir $fileName))
-                $allowedExtensions = @(".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4")
                 $storagePrefix = $storageDir.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
                 $insideStorage = $filePath.StartsWith($storagePrefix, [System.StringComparison]::OrdinalIgnoreCase)
                 if ($insideStorage -and [System.IO.Path]::GetExtension($filePath).ToLowerInvariant() -in $allowedExtensions -and (Test-Path -LiteralPath $filePath -PathType Leaf)) {

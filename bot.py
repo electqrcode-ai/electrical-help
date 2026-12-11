@@ -53,6 +53,9 @@ STORAGE_DIR = os.path.join(BASE_DIR, "storage_files")
 with open(CONFIG_FILE, "r", encoding="utf-8") as config_file:
     APP_CONFIG = json.load(config_file)
 PAGE_SIZE = max(1, int(APP_CONFIG.get("page_size", 2)))
+SUPPORTED_EXTENSIONS = {
+    extension.lower() for extension in APP_CONFIG.get("supported_extensions", [])
+}
 
 NUM_FILENAME_SEGMENTS = 7
 
@@ -92,7 +95,7 @@ def parse_filename(fn: str) -> Dict[str, Any]:
     parts = base.split("_")
     segs = [parts[i] if i < len(parts) else "" for i in range(max(NUM_FILENAME_SEGMENTS, len(parts)))]
     # All files with valid names are searchable by their respective segments
-    return {"raw": fn, "base": base, "segments": segs, "is_unavailable": False}
+    return {"raw": fn, "base": base, "segments": segs}
 
 def get_drive_service():
     api_key = os.environ.get("GOOGLE_DRIVE_API_KEY")
@@ -142,7 +145,7 @@ def fetch_drive_files(strict: bool = False) -> List[Dict[str, Any]]:
                 q=q,
                 pageSize=1000,
                 pageToken=page_token,
-                fields="nextPageToken, files(id, name, webViewLink, size)"
+                fields="nextPageToken, files(id, name, webViewLink)"
             ).execute()
             drive_items.extend(res.get("files", []))
             page_token = res.get("nextPageToken")
@@ -150,7 +153,6 @@ def fetch_drive_files(strict: bool = False) -> List[Dict[str, Any]]:
                 break
 
         parsed_files = []
-        SUPPORTED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4"}
         for item in drive_items:
             fn = item["name"]
             ext = os.path.splitext(fn.lower())[1]
@@ -173,9 +175,8 @@ def fetch_drive_files(strict: bool = False) -> List[Dict[str, Any]]:
 def get_all_available_files() -> List[Dict[str, Any]]:
     # 1. Google Drive files (if available)
     drive_files = fetch_drive_files()
-    avail = [f for f in drive_files if not f["is_unavailable"]]
-    if avail:
-        return avail
+    if drive_files:
+        return drive_files
 
     # Production must never present local or sample files as real Drive content.
     if os.environ.get("RENDER", "").lower() == "true":
@@ -184,7 +185,6 @@ def get_all_available_files() -> List[Dict[str, Any]]:
     # 2. Local files list
     if not os.path.exists(STORAGE_DIR):
         os.makedirs(STORAGE_DIR, exist_ok=True)
-    SUPPORTED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".doc", ".docx", ".xlsx", ".xls", ".txt", ".mp4"}
     all_files = [f for f in os.listdir(STORAGE_DIR) if os.path.splitext(f.lower())[1] in SUPPORTED_EXTENSIONS]
     
     # Fallback default test files if folder is empty
@@ -199,7 +199,7 @@ def get_all_available_files() -> List[Dict[str, Any]]:
         ]
 
     parsed = [parse_filename(f) for f in all_files]
-    return [f for f in parsed if not f["is_unavailable"]]
+    return parsed
 
 # Command & Callback Handlers
 def _password_record(password: str) -> Dict[str, str]:
