@@ -13,5 +13,7 @@ services:
         sync: false
       - key: GOOGLE_DRIVE_API_KEY
         sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
       - key: PORT
         value: 10000

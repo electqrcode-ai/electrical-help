@@ -16,6 +16,8 @@ import io
 import json
 import logging
 import asyncio
+import hmac
+import re
 from typing import Dict, List, Any
 from aiohttp import web
 
@@ -558,8 +560,27 @@ async def browser_drive_files(request):
         headers={"Cache-Control": "no-store"},
     )
 
-async def start_web_server(port: int):
+async def telegram_webhook(request):
+    expected_secret = request.app["telegram_webhook_secret"]
+    received_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(received_secret, expected_secret):
+        raise web.HTTPUnauthorized()
+
+    try:
+        payload = await request.json()
+        update = Update.de_json(payload, request.app["telegram_app"].bot)
+    except (ValueError, TypeError):
+        raise web.HTTPBadRequest(text="Invalid Telegram update")
+
+    await request.app["telegram_app"].update_queue.put(update)
+    return web.Response(text="ok")
+
+async def start_web_server(port: int, telegram_app=None, webhook_secret=None):
     app = web.Application()
+    if telegram_app and webhook_secret:
+        app["telegram_app"] = telegram_app
+        app["telegram_webhook_secret"] = webhook_secret
+        app.router.add_post("/telegram/webhook", telegram_webhook)
     app.router.add_get("/", browser_home)
     app.router.add_get("/index.html", browser_home)
     app.router.add_get("/api/files", browser_drive_files)
@@ -573,11 +594,21 @@ async def start_web_server(port: int):
 async def run_bot_and_server():
     # Secrets must be provided through the deployment environment.
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    webhook_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+    external_url = os.environ.get("TELEGRAM_WEBHOOK_URL") or os.environ.get("RENDER_EXTERNAL_URL", "")
+    webhook_url = f"{external_url.rstrip('/')}/telegram/webhook" if external_url else ""
+    port = int(os.environ.get("PORT", 8080))
 
     if not token or token == "YOUR_TELEGRAM_BOT_TOKEN_HERE":
         logger.error("TELEGRAM_BOT_TOKEN is missing; configure it as an environment variable.")
-        # Start only web server so cloud container won't crash
-        port = int(os.environ.get("PORT", 8080))
+        await start_web_server(port)
+        while True:
+            await asyncio.sleep(3600)
+        return
+
+    if (not re.fullmatch(r"[A-Za-z0-9_-]{1,256}", webhook_secret)
+            or not webhook_url.startswith("https://")):
+        logger.error("Telegram webhook configuration is incomplete or invalid; check webhook secret and HTTPS URL.")
         await start_web_server(port)
         while True:
             await asyncio.sleep(3600)
@@ -592,15 +623,15 @@ async def run_bot_and_server():
     tg_app.add_handler(CallbackQueryHandler(file_callback, pattern="^getfile_"))
     tg_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler))
 
-    # Start HTTP Health Server for Render / UptimeRobot
-    port = int(os.environ.get("PORT", 8080))
-    await start_web_server(port)
-
-    logger.info("E&I Helpline Bot is starting polling...")
+    logger.info("E&I Helpline Bot is starting webhook mode...")
     async with tg_app:
         await tg_app.start()
-        await tg_app.updater.start_polling()
-        # Keep running
+        await start_web_server(port, tg_app, webhook_secret)
+        await tg_app.bot.set_webhook(
+            url=webhook_url,
+            secret_token=webhook_secret,
+            allowed_updates=["message", "callback_query"],
+        )
         while True:
             await asyncio.sleep(3600)
 
