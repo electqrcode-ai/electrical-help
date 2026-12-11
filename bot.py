@@ -468,7 +468,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text("Enter the current password.")
         else:
             context.user_data["security_flow"] = "change_new"
-            await update.message.reply_text("Enter the new password (at least 10 characters).")
+            await update.message.reply_text("Enter the new password.")
         return
 
     if lower_text == "/setuprecovery":
@@ -498,15 +498,12 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await show_menu(update, context, lang)
             elif flow == "change_old":
                 context.user_data["security_flow"] = "change_new"
-                await update.message.reply_text("Enter the new password (at least 10 characters).")
+                await update.message.reply_text("Enter the new password.")
             else:
                 context.user_data["security_flow"] = "setup_q1"
                 await update.message.reply_text("Send your first recovery question.")
             return
         if flow in {"change_new", "recover_new"}:
-            if len(text) < 10:
-                await update.message.reply_text("Use at least 10 characters. Try another password.")
-                return
             state = _security_state()
             state["password"] = _password_record(text)
             _save_security_state(state)
@@ -532,7 +529,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if index == 0:
                 context.user_data["security_flow"] = "recover_2"; await update.message.reply_text(f"Recovery question 2/2: {recovery[1]['question']}")
             else:
-                context.user_data["security_flow"] = "recover_new"; await update.message.reply_text("Answers accepted. Enter the new password (at least 10 characters).")
+                context.user_data["security_flow"] = "recover_new"; await update.message.reply_text("Answers accepted. Enter the new password.")
             return
 
     if not await require_telegram_password(update, context):
