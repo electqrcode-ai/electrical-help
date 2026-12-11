@@ -37,6 +37,9 @@ from telegram.ext import (
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO
 )
+# HTTPX logs full request URLs at INFO, and Telegram Bot API URLs contain the bot token.
+# Keep routine request URLs out of Render logs while preserving warnings and errors.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 # Paths & Settings
