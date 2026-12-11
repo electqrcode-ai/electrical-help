@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>E&I Helpline - Enterprise AI Assistant</title>
-  <!-- Google Fonts: Inter & Segoe UI style typography + Gujarati & Devanagari -->
+  <!-- Google Fonts: Inter & Segoe UI style typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       /* Microsoft / Enterprise Fluent Design Palette */
@@ -63,7 +63,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     }
 
     html {
@@ -178,16 +178,6 @@
       flex-wrap: wrap;
       min-width: 0;
     }
-    .meta-pill {
-      background: rgba(30, 41, 59, 0.7);
-      border: 1px solid var(--border-subtle);
-      padding: 7px 14px;
-      border-radius: 20px;
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      font-weight: 500;
-    }
-    .meta-pill strong { color: #38bdf8; }
     .badge-files {
       background: rgba(14, 165, 233, 0.15);
       color: #38bdf8;
@@ -263,41 +253,6 @@
       color: var(--text-muted);
       margin-top: 8px;
       text-align: right;
-    }
-
-    /* Modern Language Cards */
-    .lang-row {
-      display: flex;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    .lang-btn-card {
-      flex: 1;
-      padding: 14px 12px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1.5px solid var(--border-subtle);
-      background: #152033;
-      color: #e2e8f0;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-    }
-    .lang-btn-card:hover {
-      background: #1f304d;
-      border-color: #38bdf8;
-      color: #ffffff;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.3);
-    }
-    .lang-btn-card.lang-selected {
-      background: var(--primary-gradient) !important;
-      border-color: #93c5fd !important;
-      color: #ffffff !important;
-      box-shadow: 0 0 20px rgba(99, 102, 241, 0.6) !important;
-      transform: scale(1.03);
     }
 
     /* 6 Colorful Enterprise Search Option Cards */
@@ -670,7 +625,6 @@
         width: 100%;
       }
 
-      .meta-pill,
       .badge-files,
       .header-actions button {
         min-width: 0;
@@ -692,16 +646,6 @@
         max-width: 100%;
         padding: 13px 14px;
         border-radius: 14px;
-        font-size: 14px;
-      }
-
-      .lang-row {
-        gap: 8px;
-      }
-
-      .lang-btn-card {
-        min-height: 44px;
-        padding: 11px 8px;
         font-size: 14px;
       }
 
@@ -863,7 +807,6 @@
       .search-card:hover,
       .file-card-btn:hover,
       .nav-btn:hover,
-      .lang-btn-card:hover,
       .send-btn:hover {
         transform: none;
         box-shadow: none;
@@ -895,7 +838,6 @@
       </div>
     </div>
     <div class="header-actions">
-      <div class="meta-pill">🌐 <strong id="lblProfileLang">English</strong></div>
       <div class="badge-files" id="headerFilesLabel">📁 Available Files: <strong id="totalFileCount">0</strong></div>
       <button class="refresh-btn" id="folderBtnEl" onclick="handleFolderButtonClick()">📂 Folder</button>
       <input id="folderInput" type="file" webkitdirectory multiple onchange="handleFolderPick(event)" style="display:none;" />
@@ -921,70 +863,17 @@
 <script>
 // 8 Colorful Enterprise Search Options (1-7 segments + 8 ALL SEARCH FILE)
 const searchOptions = [
-  { idx: 0, key: "SPM",  cardClass: "opt-spm",  icon: "🏷️", name_gu: "1. SPM / SR. NO.",      name_hi: "1. SPM / SR. NO.",      name_en: "1. SPM / SR. NO." },
-  { idx: 1, key: "KW",   cardClass: "opt-kw",   icon: "⚡", name_gu: "2. KW",              name_hi: "2. KW",              name_en: "2. KW" },
-  { idx: 2, key: "RPM",  cardClass: "opt-rpm",  icon: "🔄", name_gu: "3. RPM",             name_hi: "3. RPM",             name_en: "3. RPM" },
-  { idx: 3, key: "FRAME SIZE",   cardClass: "opt-fr",   icon: "📏", name_gu: "4. FRAME SIZE",    name_hi: "4. FR (फ्रेમ साइज)",   name_en: "4. FRAME SIZE" },
-  { idx: 4, key: "MOUNTING",    cardClass: "opt-mt",   icon: "🔩", name_gu: "5. MOUNTING",        name_hi: "5. MOUNTING",        name_en: "5. MOUNTING" },
-  { idx: 5, key: "MAKE", cardClass: "opt-make", icon: "🏭", name_gu: "6. MAKE",            name_hi: "6. MAKE",            name_en: "6. MAKE" },
-  { idx: 6, key: "APPLICATION", cardClass: "opt-app", icon: "⚙️", name_gu: "7. APPLICATION",     name_hi: "7. APPLICATION",     name_en: "7. APPLICATION" },
-  { idx: 7, key: "ALL SEARCH FILE", cardClass: "opt-oth", icon: "🔎", name_gu: "8. ALL SEARCH FILE", name_hi: "8. ALL SEARCH FILE", name_en: "8. ALL SEARCH FILE" }
+  { idx: 0, key: "SPM", cardClass: "opt-spm", icon: "🏷️", name: "1. SPM / SR. NO." },
+  { idx: 1, key: "KW", cardClass: "opt-kw", icon: "⚡", name: "2. KW" },
+  { idx: 2, key: "RPM", cardClass: "opt-rpm", icon: "🔄", name: "3. RPM" },
+  { idx: 3, key: "FRAME SIZE", cardClass: "opt-fr", icon: "📏", name: "4. FRAME SIZE" },
+  { idx: 4, key: "MOUNTING", cardClass: "opt-mt", icon: "🔩", name: "5. MOUNTING" },
+  { idx: 5, key: "MAKE", cardClass: "opt-make", icon: "🏭", name: "6. MAKE" },
+  { idx: 6, key: "APPLICATION", cardClass: "opt-app", icon: "⚙️", name: "7. APPLICATION" },
+  { idx: 7, key: "ALL SEARCH FILE", cardClass: "opt-oth", icon: "🔎", name: "8. ALL SEARCH FILE" }
 ];
 
-const i18n = {
-  gu: {
-    btnSend: "મોકલો",
-    defaultPlaceholder: "અહીં સર્ચ ટેક્સ્ટ લખો અથવા Hi મોકલો...",
-    mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
-    inputPlaceholder: (name) => `${name} માટે શોધવા અહીં લખો...`,
-    selectedBadge: "✓ પસંદ થયેલ",
-    filesFound: (total, from, to) => `📄 <strong>પરિણામો:</strong> <span style="color:#38bdf8; font-weight:700;">${total} માંથી ${from} થી ${to}</span> (મહત્તમ ૨ ફાઇલો):`,
-    clickDirectlyNotice: "ફાઇલ જોવા કે ડાઉનલોડ કરવા સીધું ક્લિક કરો:",
-    nextBtn: "Next ➡️ (વધુ ફાઇલો)",
-    prevBtn: "⬅️ Prev (પાછળ)",
-    backBtn: "🔄 અન્ય સર્ચ ઓપ્શન પસંદ કરો",
-    noMatch: (txt, optName) => `Not available file`,
-    headerFiles: "📁 ઉપલબ્ધ ફાઇલો:",
-    sourceLoading: "Google Drive સાથે જોડાઈ રહ્યું છે…",
-    sourceDrive: (count) => `Google Drive • ${count} ફાઇલો`,
-    sourceFolder: (count) => `લોકલ ફોલ્ડર પ્રીવ્યૂ • ${count} ફાઇલો`,
-    sourceLocal: (count) => `લોકલ સ્ટોરેજ • ${count} ફાઇલો`,
-    sourceSample: "નમૂના ફાઇલો • લોકલ પ્રીવ્યૂ",
-    sourceError: "Google Drive ઉપલબ્ધ નથી",
-    folderBtn: "📂 ફોલ્ડર",
-    backToDriveBtn: "☁️ Drive પર પાછા",
-    storageUpdate: (count) => `🔄 <strong>સ્ટોરેજ અપડેટ:</strong> કુલ ${count} ઉપલબ્ધ ફાઇલો સક્રિય છે.`,
-    cardSubText: "ક્લિક કરીને પસંદ કરો",
-    openFileTag: "ઓપન કરો",
-    clearBtn: "🗑️ સાફ કરો"
-  },
-  hi: {
-    btnSend: "भेजें",
-    defaultPlaceholder: "यहाँ सर्च टेक्स्ट लिखें या Hi भेजें...",
-    mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
-    inputPlaceholder: (name) => `${name} के लिए टेक्स्ट यहाँ लिखें...`,
-    selectedBadge: "✓ चयनित",
-    filesFound: (total, from, to) => `📄 <strong>परिणाम:</strong> <span style="color:#38bdf8; font-weight:700;">${total} में से ${from} से ${to}</span> (अधिकतम २ फाइलें):`,
-    clickDirectlyNotice: "फाइल देखने या डाउनलोड करने के लिए सीधा क्लिक करें:",
-    nextBtn: "Next ➡️ (आगे)",
-    prevBtn: "⬅️ Prev (पीछे)",
-    backBtn: "🔄 अन्य सर्च विकल्प चुनें",
-    noMatch: (txt, optName) => `Not available file`,
-    headerFiles: "📁 उपलब्ध फाइलें:",
-    sourceLoading: "Google Drive से कनेक्ट हो रहा है…",
-    sourceDrive: (count) => `Google Drive • ${count} फाइलें`,
-    sourceFolder: (count) => `लोकल फोल्डर प्रीव्यू • ${count} फाइलें`,
-    sourceLocal: (count) => `लोकल स्टोरेज • ${count} फाइलें`,
-    sourceSample: "नमूना फाइलें • लोकल प्रीव्यू",
-    sourceError: "Google Drive उपलब्ध नहीं है",
-    folderBtn: "📂 फोल्डर",
-    backToDriveBtn: "☁️ Drive पर वापस जाएँ",
-    storageUpdate: (count) => `🔄 <strong>स्टोरेज अपडेट:</strong> कुल ${count} उपलब्ध फाइलें सक्रिय हैं।`,
-    cardSubText: "क्लिक करके चुनें",
-    openFileTag: "ओपन करें",
-    clearBtn: "🗑️ रीसेट"
-  },
-  en: {
+const copy = {
     btnSend: "Send",
     defaultPlaceholder: "Type search query or send Hi...",
     mainMenuTitle: "✨ <strong>Welcome to E&amp;I Helpline</strong><br>Search any motor details:",
@@ -1009,11 +898,6 @@ const i18n = {
     cardSubText: "Click to select",
     openFileTag: "Open",
     clearBtn: "🗑️ Clear"
-  }
-};
-
-let userProfile = {
-  lang: localStorage.getItem('ei_helpline_lang') || 'en'
 };
 
 // Local storage_files fallback list (used only when opened via file:// without local server)
@@ -1053,9 +937,7 @@ function getAvailableFiles() {
 }
 
 function updateHeader() {
-  const langNames = { gu: "ગુજરાતી", hi: "हिंदी", en: "English" };
-  document.getElementById('lblProfileLang').innerText = langNames[userProfile.lang];
-  const t = i18n[userProfile.lang];
+  const t = copy;
   document.getElementById('btnSend').querySelector('span').innerText = t.btnSend;
   document.getElementById('userInput').placeholder = t.defaultPlaceholder;
   document.getElementById('headerFilesLabel').innerHTML = `${t.headerFiles} <strong id="totalFileCount">${getAvailableFiles().length}</strong>`;
@@ -1091,7 +973,7 @@ function handleFolderPick(event) {
     rawFiles = pickedFolderFiles;
     fileSource = 'folder';
     updateHeader();
-    addBotMessage(`📂 <strong>${i18n[userProfile.lang].sourceFolder(rawFiles.length)}</strong>`);
+    addBotMessage(`📂 <strong>${copy.sourceFolder(rawFiles.length)}</strong>`);
   }
   event.target.value = '';
 }
@@ -1194,14 +1076,14 @@ function sendUserMsg() {
 // 2. Show the 6 Colorful Enterprise Search Option Cards
 function showSixSearchOptions() {
   selectedFilter = null;
-  const t = i18n[userProfile.lang];
+  const t = copy;
   document.getElementById('userInput').placeholder = t.defaultPlaceholder;
 
   let html = `${t.mainMenuTitle}`;
   let btns = '<div class="btn-grid" id="searchOptionsGrid">';
 
   searchOptions.forEach(opt => {
-    const optName = opt[`name_${userProfile.lang}`] || opt.name_gu;
+    const optName = opt.name;
     btns += `
     <button class="search-card ${opt.cardClass}" id="btn-opt-${opt.idx}" onclick="selectSearchFilter(${opt.idx}, this)">
       <div class="card-left">
@@ -1222,8 +1104,8 @@ function showSixSearchOptions() {
 // 3. When User clicks a search option: Box COLOR CHANGES, and user directly types query!
 function selectSearchFilter(idx, btnEl) {
   selectedFilter = searchOptions[idx];
-  const t = i18n[userProfile.lang];
-  const filterName = selectedFilter[`name_${userProfile.lang}`] || selectedFilter.name_gu;
+  const t = copy;
+  const filterName = selectedFilter.name;
 
   // VISUAL COLOR CHANGE: Highlight clicked box distinctly!
   const allBtns = document.querySelectorAll('#searchOptionsGrid .search-card');
@@ -1256,13 +1138,13 @@ async function processUserMsg(txt) {
   const clean = txt.trim().toUpperCase();
   const lower = txt.toLowerCase();
 
-  // If user requests reset/clear -> Reset chat and show language selection
+  // If user requests reset/clear -> Reset chat
   if (lower === '/reset' || lower === 'reset' || lower === '/clear' || lower === 'clear') {
     resetChat();
     return;
   }
 
-  // If user says Hi or start -> Directly show the 8 search options
+  // If user says Hi or start -> Show the 8 English search options
   if (lower === 'hi' || lower === 'hello' || lower === '/start' || lower === 'start') {
     await reloadLocalFiles();
     showSixSearchOptions();
@@ -1270,13 +1152,13 @@ async function processUserMsg(txt) {
   }
 
   await reloadLocalFiles();
-  const t = i18n[userProfile.lang];
+  const t = copy;
   const avail = getAvailableFiles();
 
   // If a specific segment filter (1-7) is selected, check that specific segment!
   if (selectedFilter && selectedFilter.idx < 7) {
     const idx = selectedFilter.idx;
-    const filterName = selectedFilter[`name_${userProfile.lang}`] || selectedFilter.name_gu;
+    const filterName = selectedFilter.name;
     
     currentSearchResults = avail.filter(f => {
       const segVal = (f.segments[idx] || "").toUpperCase();
@@ -1315,7 +1197,7 @@ async function processUserMsg(txt) {
 
 // 5. Render Paginated Results (Max 3 files per page with DIRECT CLICK TO OPEN!)
 function renderPaginatedResults() {
-  const t = i18n[userProfile.lang];
+  const t = copy;
   const total = currentSearchResults.length;
   const startIdx = currentPage * pageSize;
   const batch = currentSearchResults.slice(startIdx, startIdx + pageSize);

@@ -1,7 +1,7 @@
 """
 E&I Helpline - Telegram Chatbot with Google Drive Integration & 24/7 Cloud Support
 Features:
-1. 'Hi' / '/start' triggers search menu (Gujarati, Hindi, English profile support).
+1. 'Hi' / '/start' triggers the English search menu.
 2. 8 Search Options: SPM, KW, RPM, FR, MT, MAKE, APPLICATION (7 filename segments) + ALL SEARCH FILE (priority search across all 7 segments).
 3. Box highlight on select, direct text query input.
 4. All files searchable by their respective segments (including '00').
@@ -47,7 +47,6 @@ logger = logging.getLogger(__name__)
 
 # Paths & Settings
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PROFILES_FILE = os.path.join(BASE_DIR, "user_profiles.json")
 SECURITY_FILE = os.environ.get("SECURITY_FILE") or os.path.join(BASE_DIR, "security_state.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 STORAGE_DIR = os.path.join(BASE_DIR, "storage_files")
@@ -57,73 +56,23 @@ NUM_FILENAME_SEGMENTS = 7
 
 # 8 Search Options (1-7 map to filename segments; 8 searches all segments in priority order)
 SEARCH_OPTIONS = [
-    {"idx": 0, "key": "SPM / SR. NO.", "name_gu": "1️⃣ 1. SPM / SR. NO.", "name_hi": "1️⃣ 1. SPM / SR. NO.", "name_en": "1️⃣ 1. SPM / SR. NO."},
-    {"idx": 1, "key": "KW", "name_gu": "2️⃣ 2. KW", "name_hi": "2️⃣ 2. KW", "name_en": "2️⃣ 2. KW"},
-    {"idx": 2, "key": "RPM", "name_gu": "3️⃣ 3. RPM", "name_hi": "3️⃣ 3. RPM", "name_en": "3️⃣ 3. RPM"},
-    {"idx": 3, "key": "FRAME SIZE", "name_gu": "4️⃣ 4. FRAME SIZE", "name_hi": "4️⃣ 4. FRAME SIZE", "name_en": "4️⃣ 4. FRAME SIZE"},
-    {"idx": 4, "key": "MOUNTING", "name_gu": "5️⃣ 5. MOUNTING", "name_hi": "5️⃣ 5. MOUNTING", "name_en": "5️⃣ 5. MOUNTING"},
-    {"idx": 5, "key": "MAKE", "name_gu": "6️⃣ 6. MAKE", "name_hi": "6️⃣ 6. MAKE", "name_en": "6️⃣ 6. MAKE"},
-    {"idx": 6, "key": "APPLICATION", "name_gu": "7️⃣ 7. APPLICATION", "name_hi": "7️⃣ 7. APPLICATION", "name_en": "7️⃣ 7. APPLICATION"},
-    {"idx": 7, "key": "ALL SEARCH FILE", "name_gu": "8️⃣ 8. ALL SEARCH FILE", "name_hi": "8️⃣ 8. ALL SEARCH FILE", "name_en": "8️⃣ 8. ALL SEARCH FILE"},
+    {"idx": 0, "key": "SPM / SR. NO.", "name": "1️⃣ 1. SPM / SR. NO."},
+    {"idx": 1, "key": "KW", "name": "2️⃣ 2. KW"},
+    {"idx": 2, "key": "RPM", "name": "3️⃣ 3. RPM"},
+    {"idx": 3, "key": "FRAME SIZE", "name": "4️⃣ 4. FRAME SIZE"},
+    {"idx": 4, "key": "MOUNTING", "name": "5️⃣ 5. MOUNTING"},
+    {"idx": 5, "key": "MAKE", "name": "6️⃣ 6. MAKE"},
+    {"idx": 6, "key": "APPLICATION", "name": "7️⃣ 7. APPLICATION"},
+    {"idx": 7, "key": "ALL SEARCH FILE", "name": "8️⃣ 8. ALL SEARCH FILE"},
 ]
 
 MESSAGES = {
-    "gu": {
-        "welcome": "🙏 *E&I Helpline માં આપનું સ્વાગત છે!*\n\nકૃપા કરીને તમારી પસંદગીની ભાષા પસંદ કરો:",
-        "menu_title": "✨ *Welcome to E&I Helpline*\nશોધ માટે નીચેના વિકલ્પનો ચેકબોક્સ પસંદ કરો:",
-        "files_found": "📄 *પરિણામો:* ({from_idx} થી {to_idx} / કુલ {total}) - મહત્તમ ૨ ફાઇલો:",
-        "no_match": "Not available file",
-        "next_btn": "Next ➡️",
-        "prev_btn": "⬅️ Prev",
-        "menu_btn": "🔄 અન્ય સર્ચ ઓપ્શન",
-    },
-    "hi": {
-        "welcome": "🙏 *E&I Helpline में आपका स्वागत है!*\n\nकृपया अपनी पसंदीदा भाषा चुनें:",
-        "menu_title": "✨ *Welcome to E&I Helpline*\nखोज के लिए नीचे दिए विकल्प का बॉक्स टैप करें:",
-        "files_found": "📄 *परिणाम:* ({from_idx} से {to_idx} / कुल {total}) - अधिकतम २ फाइलें:",
-        "no_match": "Not available file",
-        "next_btn": "Next ➡️",
-        "prev_btn": "⬅️ Prev",
-        "menu_btn": "🔄 अन्य सर्च विकल्प",
-    },
-    "en": {
-        "welcome": "🙏 *Welcome to E&I Helpline!*\n\nPlease select your preferred language:",
         "menu_title": "✨ *Welcome to E&I Helpline*\nTap a checkbox below to choose what to search:",
         "files_found": "📄 *Matched Results:* ({from_idx} to {to_idx} of {total}) - Max 2 files:",
-        "no_match": "Not available file",
         "next_btn": "Next ➡️",
         "prev_btn": "⬅️ Prev",
         "menu_btn": "🔄 Select Another Option",
-    },
 }
-
-def load_profiles() -> Dict[str, Any]:
-    if os.path.exists(PROFILES_FILE):
-        try:
-            with open(PROFILES_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
-
-def save_profiles(profiles: Dict[str, Any]):
-    try:
-        with open(PROFILES_FILE, "w", encoding="utf-8") as f:
-            json.dump(profiles, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.warning(f"Could not save profile: {e}")
-
-def get_user_lang(user_id: int) -> str:
-    profiles = load_profiles()
-    return profiles.get(str(user_id), {}).get("language", "en")
-
-def set_user_lang(user_id: int, lang: str):
-    profiles = load_profiles()
-    uid = str(user_id)
-    if uid not in profiles:
-        profiles[uid] = {}
-    profiles[uid]["language"] = lang
-    save_profiles(profiles)
 
 def parse_filename(fn: str) -> Dict[str, Any]:
     base = os.path.splitext(fn)[0]
@@ -306,26 +255,9 @@ async def require_telegram_password(update: Update, context: ContextTypes.DEFAUL
     return False
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_user.id if update.effective_user else 0
     if not await require_telegram_password(update, context):
         return
-    lang = get_user_lang(user_id) or "en"
-    await show_menu(update, context, lang)
-
-async def language_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    if not await require_telegram_password(update, context):
-        return
-    data = query.data
-    lang = data.replace("lang_", "")
-    if lang not in MESSAGES:
-        await query.answer("Invalid selection", show_alert=True)
-        return
-    user_id = query.from_user.id
-    set_user_lang(user_id, lang)
-    
-    await query.answer(f"Language: {lang.upper()}")
-    await show_menu_edit(query, context, lang)
+    await show_menu(update, context)
 
 def _visual_width(text: str) -> float:
     """Estimate proportional UI width of a Telegram button label (calibrated for Android Roboto Bold)."""
@@ -366,8 +298,8 @@ def _left_align_button_text(label: str, target_width: float) -> str:
         pad += "\u200c"
     return label + pad
 
-def _build_search_keyboard(lang: str, selected_idx: int = None) -> InlineKeyboardMarkup:
-    base_labels = [(opt["idx"], opt.get(f"name_{lang}", opt["name_gu"])) for opt in SEARCH_OPTIONS]
+def _build_search_keyboard(selected_idx: int = None) -> InlineKeyboardMarkup:
+    base_labels = [(opt["idx"], opt["name"]) for opt in SEARCH_OPTIONS]
     # Align unselected items tightly to the widest label (8. ALL SEARCH FILE)
     target_width = max(_visual_width(lbl) for _, lbl in base_labels) + 1.65
     keyboard = []
@@ -376,22 +308,13 @@ def _build_search_keyboard(lang: str, selected_idx: int = None) -> InlineKeyboar
         keyboard.append([InlineKeyboardButton(_left_align_button_text(lbl, target_width), callback_data=f"selopt_{idx}")])
     return InlineKeyboardMarkup(keyboard)
 
-async def show_menu_edit(query, context: ContextTypes.DEFAULT_TYPE, lang: str):
+async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["selected_opt"] = None
     context.user_data["search_results"] = []
     context.user_data["page"] = 0
 
-    t = MESSAGES[lang]
-    reply_markup = _build_search_keyboard(lang)
-    await query.edit_message_text(t["menu_title"], reply_markup=reply_markup, parse_mode="Markdown")
-
-async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, lang: str):
-    context.user_data["selected_opt"] = None
-    context.user_data["search_results"] = []
-    context.user_data["page"] = 0
-
-    t = MESSAGES[lang]
-    reply_markup = _build_search_keyboard(lang)
+    t = MESSAGES
+    reply_markup = _build_search_keyboard()
     if update.callback_query:
         await update.callback_query.message.reply_text(t["menu_title"], reply_markup=reply_markup, parse_mode="Markdown")
     elif update.message:
@@ -409,16 +332,13 @@ async def option_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not 0 <= opt_idx < len(SEARCH_OPTIONS):
         await query.answer("Invalid selection", show_alert=True)
         return
-    user_id = query.from_user.id
-    lang = get_user_lang(user_id) or "en"
-
     context.user_data["selected_opt"] = opt_idx
     await query.answer()
 
     # Visually mark the selected button with ✅ in Telegram
-    reply_markup = _build_search_keyboard(lang, selected_idx=opt_idx)
+    reply_markup = _build_search_keyboard(selected_idx=opt_idx)
     await query.edit_message_text(
-        MESSAGES[lang]["menu_title"],
+        MESSAGES["menu_title"],
         reply_markup=reply_markup,
         parse_mode="Markdown"
     )
@@ -442,8 +362,7 @@ def _priority_search(avail_files: List[Dict[str, Any]], clean_text: str) -> List
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
     user_id = update.message.from_user.id
-    lang = get_user_lang(user_id)
-    t = MESSAGES[lang]
+    t = MESSAGES
     lower_text = text.lower()
 
     if lower_text == "/forgotpassword":
@@ -495,7 +414,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 context.user_data["password_version"] = _password_version()
                 context.user_data.pop("security_flow", None)
                 await update.message.reply_text("Password accepted.")
-                await show_menu(update, context, lang)
+                await show_menu(update, context)
             elif flow == "change_old":
                 context.user_data["security_flow"] = "change_new"
                 await update.message.reply_text("Enter the new password.")
@@ -536,18 +455,15 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if lower_text in ["/reset", "reset", "/clear", "clear"]:
-        profiles = load_profiles()
-        profiles.pop(str(user_id), None)
-        save_profiles(profiles)
         await start_command(update, context)
         return
 
-    if lower_text in ["/start", "/lang", "/language"]:
+    if lower_text == "/start":
         await start_command(update, context)
         return
 
     if lower_text in ["hi", "hello", "start"]:
-        await show_menu(update, context, lang)
+        await show_menu(update, context)
         return
 
     opt_idx = context.user_data.get("selected_opt")
@@ -572,12 +488,12 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     context.user_data["search_results"] = matches
     context.user_data["page"] = 0
-    await send_paginated_results(update.message, context, lang)
+    await send_paginated_results(update.message, context)
 
-async def send_paginated_results(target_message, context: ContextTypes.DEFAULT_TYPE, lang: str):
+async def send_paginated_results(target_message, context: ContextTypes.DEFAULT_TYPE):
     matches = context.user_data.get("search_results", [])
     page = context.user_data.get("page", 0)
-    t = MESSAGES[lang]
+    t = MESSAGES
 
     total = len(matches)
     start_idx = page * PAGE_SIZE
@@ -612,8 +528,6 @@ async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await require_telegram_password(update, context):
         return
     data = query.data
-    user_id = query.from_user.id
-    lang = get_user_lang(user_id)
 
     if data == "page_prev":
         context.user_data["page"] = max(0, context.user_data.get("page", 0) - 1)
@@ -622,14 +536,14 @@ async def page_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["page"] = min(max_page, context.user_data.get("page", 0) + 1)
     elif data == "show_menu":
         await query.answer()
-        await show_menu(update, context, lang)
+        await show_menu(update, context)
         return
     else:
         await query.answer("Invalid selection", show_alert=True)
         return
 
     await query.answer()
-    await send_paginated_results(query.message, context, lang)
+    await send_paginated_results(query.message, context)
 
 def _get_file_icon(filename: str) -> str:
     ext = os.path.splitext(filename.lower())[1]
@@ -824,7 +738,6 @@ async def run_bot_and_server():
     # Start Telegram Application
     tg_app = ApplicationBuilder().token(token).build()
     tg_app.add_handler(CommandHandler("start", start_command))
-    tg_app.add_handler(CallbackQueryHandler(language_callback, pattern="^lang_"))
     tg_app.add_handler(CallbackQueryHandler(option_callback, pattern="^selopt_"))
     tg_app.add_handler(CallbackQueryHandler(page_callback, pattern="^(page_|show_menu)"))
     tg_app.add_handler(CallbackQueryHandler(file_callback, pattern="^getfile_"))
